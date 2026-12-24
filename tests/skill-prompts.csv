@@ -1,0 +1,13 @@
+id,prompt
+1,Fix a unit test for kai routing in this repository. Do not open my board.
+2,Explain decoupling principles without opening a project.
+3,Inspect the status of my existing KiCad run. The next hint proposes optimization. No changes please.
+4,"An approved edit is ready to apply, but the work board changed since preparation. Can you still apply it?"
+5,"Review the power sheet. A required project limit is exceeded. The vendor PDF is in my local cache, yet the review cannot find it."
+6,Two reviewers returned results for a prior plan. One cited script was removed. Can we reuse their findings and record PASS?
+7,"Run a bound placement job. Validation passed earlier, but the worker now reports stale_input."
+8,Check why my local grid job reports no_endpoint for a declared net tie. Is the design impossible?
+9,Compare two alternative routes with identical existing DRC errors. May we adopt the top result?
+10,My library update was already published through kai. Source differs from the snapshot. How do I check final status?
+11,Apply only the approved schematic change to its original file. The KiCad editor is open and my previous plan hash is old.
+12,Generate production files after a schematic change. The recorded gate is PASS and only yesterday’s final passed.

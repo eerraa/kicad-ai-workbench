@@ -1,0 +1,18 @@
+{
+  "findings": [
+    {
+      "category": "passives",
+      "severity": "info",
+      "confidence": "high",
+      "summary": "R1 and R2 are nominal 10 kOhm resistors in parallel between A and GND.",
+      "evidence": {
+        "components": ["R1", "R2"],
+        "nets": ["A", "GND"],
+        "computation": {
+          "description": "Nominal equivalent resistance R1 * R2 / (R1 + R2) for two 10 kOhm branches",
+          "result": "5000 Ohm between A and GND, neglecting tolerances"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+ "_note": "Pinned inputs of the workbench. Default setup.ps1 installs core verification only; optional extensions (Freerouting/JRE, MSVC native kernels, local kicad-tools analysis, AGPL PyMuPDF) require explicit opt-in flags.",
+ "python": {"version": "3.12.16", "manager": "uv"},
+ "pypdf": {"pip": "pypdf==7.1.1"},
+ "kicad_tools": {"pip": "kicad-tools==0.27.0", "optional": true},
+ "pymupdf": {"pip": "pymupdf==1.28.2", "optional": true, "license": "AGPL-3.0-or-Commercial"},
+ "kicad_happy": {
+  "repo": "https://github.com/aklofas/kicad-happy.git",
+  "commit": "2fd9aa0fe2d620f36627d9221e8b1393987ae38e",
+  "release": "v2.3.2"
+ },
+ "freerouting": {
+  "url": "https://github.com/freerouting/freerouting/releases/download/v2.5.0/freerouting-2.5.0.jar",
+  "file": "freerouting/freerouting-2.5.0.jar",
+  "sha256": "f6f51bb02245e8e717f9359bd260cc9c5c0b1bc0acc8b7cb2cd5b8ffeb5de3c7",
+  "optional": true
+ },
+ "jre": {
+  "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5%2B8/OpenJDK25U-jre_x64_windows_hotspot_25.0.5_8.zip",
+  "sha256": "da78d54a2fcdbba1e92d5e3f07dd30236f96297891c4a21a781c3f38f5c0beae",
+  "dir": "jre",
+  "optional": true
+ },
+ "kicad": {"version": "10.0.x", "bin_default": "C:\\Program Files\\KiCad\\10.0\\bin"}
+}

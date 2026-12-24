@@ -1,0 +1,10 @@
+{
+ "description": "Generic profile for AI-generated KiCad 10 designs.",
+ "design_policy": "provisional",
+ "context_skip_refs": null,
+ "critical": {
+  "extra": [],
+  "ignore_regex": null
+ },
+ "notes": "default.md"
+}

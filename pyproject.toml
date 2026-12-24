@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kicad-ai-workbench"
+version = "0.0.1"
+description = "Local KiCad 10 schematic verification, PCB routing, and review workbench for AI agents"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+dependencies = [
+    "jsonschema>=4.23",
+    "numpy>=2.0",
+    "shapely>=2.0",
+    "pypdf==7.1.1",
+]
+
+[project.optional-dependencies]
+analysis = [
+    "kicad-tools==0.27.0",
+]
+render-cairo = [
+    "cairosvg>=2.7",
+]
+render-pymupdf = [
+    "pymupdf==1.28.2",
+]
+dev = [
+    "pytest>=8.0",
+    "pyyaml>=6.0",
+]
+
+[project.scripts]
+kai = "kai.cli:main"
+kai-pdftotext = "kai.pdfshim:pdftotext_main"
+kai-pdfinfo = "kai.pdfshim:pdfinfo_main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+kai = ["pcb_native/*.c", "kicad_scripts/*.py", "review_gallery.html"]

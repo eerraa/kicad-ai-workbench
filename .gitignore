@@ -1,0 +1,35 @@
+# --- machine-local install (setup.ps1 recreates) ---
+/.venv/
+/bin/kai.exe
+/tools/*
+!/tools/lock.json
+/.kicad-config/
+/.tmp/
+/kai.settings.json
+
+# --- local host configuration ---
+/.codex/config.toml
+
+# --- skill junctions created by setup.ps1 ---
+/.claude/skills/
+/.agents/
+/.claude/settings.local.json
+
+# --- private design data and user settings: never commit ---
+/runs/
+/archive/
+/backups/
+/profiles/local/
+
+# --- datasheet cache (manufacturer documents; hand-placed PDFs cannot be re-fetched) ---
+/datasheets/*
+!/datasheets/sources.json
+!/datasheets/README.md
+!/datasheets/README.ko.md
+
+# --- python / build artefacts ---
+__pycache__/
+*.egg-info/
+/build/
+/dist/
+*.tmp

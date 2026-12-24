@@ -1,0 +1,6 @@
+{
+ "description": "Keyboard boards: key-matrix switches and diodes are summarised instead of listed part by part.",
+ "extends": "default",
+ "context_skip_refs": "^(SW|D)\\d+$",
+ "notes": "keyboard.md"
+}

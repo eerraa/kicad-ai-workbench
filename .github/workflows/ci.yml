@@ -1,0 +1,124 @@
+name: CI (Windows)
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  core-only-clean-install:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Create core-only Python 3.12 venv (no local analysis, no AGPL PyMuPDF)
+        timeout-minutes: 5
+        run: |
+          uv venv --python 3.12.16 .venv
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          uv pip install --python .\.venv\Scripts\python.exe -e .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe -X utf8 -c "from pathlib import Path; from kai.integrate import ensure_bin_launcher; print(ensure_bin_launcher(Path('.')))"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run core-only contract tests (no kicad-tools installed)
+        timeout-minutes: 5
+        run: |
+          $env:PYTHONUTF8 = "1"
+          $env:PYTHONPATH = "tests"
+          $env:TEMP = "${{ runner.temp }}"
+          $env:TMP = "${{ runner.temp }}"
+          .\.venv\Scripts\python.exe -X utf8 -m unittest test_cli test_public_hardening test_integrate test_setup test_doctor test_skill_contract -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Verify CLI without MCP, then add the independent renderer and analysis provider
+        timeout-minutes: 5
+        run: |
+          $env:PYTHONPATH = "tests"
+          $env:TEMP = "${{ runner.temp }}"
+          $env:TMP = "${{ runner.temp }}"
+          .\.venv\Scripts\python.exe -X utf8 -c "from importlib.util import find_spec; assert not find_spec('mcp') and not find_spec('kicad_tools')"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe -X utf8 -m unittest test_cli_install test_guidance test_job_cli test_comparison test_comparison_ranking test_review_plan test_review_images
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          uv pip install --python .\.venv\Scripts\python.exe -e ".[render-cairo,analysis]"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe -X utf8 -c "from importlib.util import find_spec; assert not find_spec('mcp') and not find_spec('fastmcp')"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe -X utf8 -m unittest test_pcb_aux test_pcb_experiment test_diagnostic_calls
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  unit-and-native:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Create Python 3.12 venv and install package with local analysis (no AGPL PyMuPDF)
+        timeout-minutes: 5
+        run: |
+          uv venv --python 3.12.16 .venv
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          uv pip install --python .\.venv\Scripts\python.exe -e ".[analysis,render-cairo,dev]"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe -X utf8 -c "from pathlib import Path; from kai.integrate import ensure_bin_launcher; print(ensure_bin_launcher(Path('.')))"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Public hygiene & legal file gate
+        timeout-minutes: 2
+        run: |
+          foreach ($f in "LICENSE", "THIRD_PARTY_NOTICES.md", "SECURITY.md", "CONTRIBUTING.md", "pyproject.toml", "skills/kicad-verify-route/SKILL.md") {
+            if (-not (Test-Path $f)) { throw "Missing required file: $f" }
+          }
+          $pattern = '([A-Za-z]:[\\/]Users[\\/](?!<|user|runner|example|your)[A-Za-z0-9._-]+|@[A-Za-z0-9.-]*(gmail|naver|daum|hanmail)\.com|gh[po]_[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)'
+          $hits = git grep -n -i -P $pattern -- ':!.github/workflows/ci.yml'
+          $rc = $LASTEXITCODE
+          if ($rc -eq 0) {
+            Write-Host $hits
+            throw "Personal paths, email addresses, or credentials detected in tracked files"
+          }
+          if ($rc -gt 1) {
+            throw "git grep failed with exit code $rc"
+          }
+          if ($env:LOCAL_PRIVACY_DENY_REGEX) {
+            $localHits = git grep -n -i -E $env:LOCAL_PRIVACY_DENY_REGEX -- ':!tests/test_pcb_contract.py' ':!.github/workflows/ci.yml'
+            $lrc = $LASTEXITCODE
+            if ($lrc -eq 0) { Write-Host $localHits; throw "Local deny-list hit" }
+            if ($lrc -gt 1) { throw "Local deny-list git grep failed with exit code $lrc" }
+          }
+          $global:LASTEXITCODE = 0
+
+      - name: Build MSVC x64 native PCB kernels (geodesic + route)
+        timeout-minutes: 5
+        run: |
+          $env:TEMP = "${{ runner.temp }}"
+          $env:TMP = "${{ runner.temp }}"
+          .\.venv\Scripts\python.exe -X utf8 -m kai.pcb_native.build --operation geodesic --register
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe -X utf8 -m kai.pcb_native.build --operation route --register
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run unit test suite (reporting skips explicitly)
+        timeout-minutes: 15
+        run: |
+          $env:PYTHONUTF8 = "1"
+          $env:TEMP = "${{ runner.temp }}"
+          $env:TMP = "${{ runner.temp }}"
+          .\.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

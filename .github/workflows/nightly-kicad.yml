@@ -1,0 +1,78 @@
+name: Nightly KiCad 10 Integration (Windows)
+
+on:
+  schedule:
+    - cron: "0 19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kicad10-e2e:
+    runs-on: windows-latest
+    timeout-minutes: 50
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install KiCad 10
+        timeout-minutes: 15
+        run: |
+          winget install --id KiCad.KiCad --version 10.0.7 --scope machine --accept-source-agreements --accept-package-agreements --silent
+          if ($LASTEXITCODE -ne 0) {
+            Write-Warning "Pinned 10.0.7 unavailable in winget; falling back to latest KiCad 10.x"
+            winget install --id KiCad.KiCad --scope machine --accept-source-agreements --accept-package-agreements --silent
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          $kbin = @(
+            "C:\Program Files\KiCad\10.0\bin",
+            "$env:LOCALAPPDATA\Programs\KiCad\10.0\bin"
+          ) | Where-Object { Test-Path "$_\kicad-cli.exe" } | Select-Object -First 1
+          if (-not $kbin) {
+            throw "KiCad 10.0.x was not installed under Program Files or LocalAppData"
+          }
+          Write-Host "Installed KiCad 10 at $kbin"
+          "KICAD_BIN=$kbin" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Run lightweight default setup.ps1 (core only, no MSVC, no host mutations)
+        timeout-minutes: 8
+        run: |
+          $env:TEMP = "${{ runner.temp }}"
+          $env:TMP = "${{ runner.temp }}"
+          pwsh -NoProfile -File setup.ps1 -KiCadBin "$env:KICAD_BIN"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run bundled two-resistor example E2E test (core setup)
+        timeout-minutes: 5
+        run: |
+          $env:TEMP = "${{ runner.temp }}"
+          $env:TMP = "${{ runner.temp }}"
+          $env:PYTHONPATH = "tests"
+          .\.venv\Scripts\python.exe -X utf8 -m unittest test_example_e2e -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install optional local analysis + MSVC native kernels and run full KiCad 10 suite
+        timeout-minutes: 30
+        run: |
+          $env:TEMP = "${{ runner.temp }}"
+          $env:TMP = "${{ runner.temp }}"
+          pwsh -NoProfile -File setup.ps1 -WithAnalysis -WithNative
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Experimental Freerouting opt-in setup & smoke test
+        timeout-minutes: 8
+        run: |
+          $env:TEMP = "${{ runner.temp }}"
+          $env:TMP = "${{ runner.temp }}"
+          pwsh -NoProfile -File setup.ps1 -WithFreerouting
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe -X utf8 -m kai doctor
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
