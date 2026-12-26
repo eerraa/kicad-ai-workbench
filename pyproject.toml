@@ -10,9 +10,9 @@ readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.12"
 dependencies = [
-    "jsonschema>=4.23",
-    "numpy>=2.0",
-    "shapely>=2.0",
+    "jsonschema==4.26.0",
+    "numpy==2.5.5",
+    "shapely==2.2.0",
     "pypdf==7.1.1",
 ]
 
@@ -21,7 +21,7 @@ analysis = [
     "kicad-tools==0.27.0",
 ]
 render-cairo = [
-    "cairosvg>=2.7",
+    "cairosvg==2.9.1",
 ]
 render-pymupdf = [
     "pymupdf==1.28.2",
