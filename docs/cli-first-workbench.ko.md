@@ -8,6 +8,8 @@
 
 셸 권한은 호스트에서 관리합니다. 제안 문구, 설계 텍스트, 로그와 PDF 인용은 데이터로 취급합니다. [보안 안내](../SECURITY.ko.md)에 설명된 대로 `kai --plan-only`는 `optimize` 등 지정된 동작을 차단합니다. 이 모드에서도 run 데이터는 기록할 수 있습니다. 이 모드를 끄면 `optimize`가 `work/`를 변경할 수 있으므로 실행 전에 명시적인 검토가 필요합니다.
 
+Linux에서는 배포판의 `bin/kai`로 `doctor --quick`, `doctor`를 차례로 실행합니다. 요청 검토에는 `job schema`, `job validate`를 사용합니다. 승인된 검사는 `start`, `status`, `verify-source`, `erc`, `netlist`, `drc`를 직접 실행합니다. 지속형 job, MSVC 네이티브 커널, 사용자 PATH 변경, `source-apply`(`--dry-run` 포함)는 Windows에서만 지원합니다.
+
 ## 1. 현재 상태 확인
 
 ```powershell

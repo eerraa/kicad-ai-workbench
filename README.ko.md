@@ -4,6 +4,26 @@
 
 `kai`는 KiCad 10 회로도를 검토하고, PCB 배치를 비교하고, 제조 파일을 준비하는 로컬 CLI입니다. 모든 KiCad 검사는 격리된 사본에서 실행합니다. 직접 명령을 실행하거나 코딩 에이전트에 [영문 워크벤치 스킬](skills/kicad-verify-route/SKILL.md)을 연결할 수 있습니다.
 
+## Linux와 Windows 포터블 배포판
+
+ZIP을 쓰기 가능한 전용 폴더에 풉니다. 배포판마다 그 폴더 바로 아래의 `runs/<run-id>/`, `archive/`, `.kai-state/`(비공개 캐시, 하위 도구 설정, 임시 파일)를 사용합니다. run별 임시 파일은 해당 run 안에 둡니다. 실행기는 `KAI_DATA_ROOT`와 예전 설정의 `data_root` 등 저장 경로 지정을 무시합니다. 경로가 안전하지 않거나 쓰기 권한이 없으면 중단합니다. `doctor --quick`으로 절대 경로를 확인합니다.
+
+**Windows**에서는 아래 필수 구성 요소를 준비한 뒤 압축을 푼 폴더에서 `pwsh -NoProfile -File setup.ps1`과 `.\kai.ps1 doctor`를 실행합니다. 포터블 배포판은 `kai.ps1`을 직접 사용합니다. 아래 네이티브 실행 파일의 PATH 등록은 Git 작업 폴더용입니다.
+
+**Linux**에서는 Python 3, Git, uv 0.13.6 이상, Cairo, KiCad 10.0.x와 같은 버전의 시스템 Python 바인딩을 설치합니다. Debian 13에서 공식 서명된 trixie-backports 저장소를 활성화했다면 관리자가 후보 버전을 확인한 뒤 `apt install -t trixie-backports kicad`로 설치할 수 있습니다. 검사에 데스크톱 세션은 필요하지 않습니다.
+
+```sh
+kicad-cli version
+/usr/bin/python3 -c 'import pcbnew; print(pcbnew.Version())'
+sh setup.sh
+./bin/kai doctor --quick
+./bin/kai doctor
+```
+
+다른 경로는 `--kicad-bin DIR`, `--kicad-python FILE` 또는 `KAI_KICAD_BIN`, `KAI_KICAD_PYTHON`으로 지정합니다. pcbnew는 워크벤치 가상 환경과 분리합니다. 로컬 PCB 분석은 `--with-analysis`, AGPL 렌더러는 `--with-pymupdf`를 선택합니다. 설치 중 버전이 고정된 공개 의존성을 내려받으려면 네트워크가 필요합니다.
+
+**이동과 업그레이드** 시 실행 중인 명령을 종료하고 전용 폴더 전체를 백업합니다. 기존 파일을 일괄 삭제하지 않고 새 배포 파일만 덮어씁니다. 이동한 경로에서 원하는 옵션으로 설치 스크립트를 다시 실행합니다. 이동한 가상 환경은 다시 만들며 가상 환경 자체는 이식할 수 없습니다. 이전 run을 자동으로 가져오거나 이동·삭제하지 않습니다. 예전 run이 있는 설치 폴더를 보존합니다. 이동 후 경로와 근거를 다시 확인합니다. 사용 중인 폴더와 로그는 공유하지 않습니다.
+
 ## Windows에 설치하기
 
 Windows 10 또는 11 x64, [KiCad 10.0.x](https://www.kicad.org/), PowerShell 7(`pwsh`), [uv](https://docs.astral.sh/uv/) 0.13.6 이상, Git이 필요합니다. 경로에 `'`와 `#`이 없는 폴더에서 PowerShell 7을 열고 다음 명령을 실행합니다.
@@ -74,7 +94,7 @@ pwsh -NoProfile -File setup.ps1 -WithAnalysis -GlobalSkill -AddToPath
 
 원본 파일을 변경하는 명령은 [`kai source-apply`(영문)](skills/kicad-verify-route/references/source-apply.md)뿐입니다. 사용자가 대상 파일과 원본 반영 의사를 명확히 밝혔다면 해당 범위는 이미 승인된 것입니다. `--approval`에 요청 문구를 그대로 기록하고, `--dry-run` 결과를 검토한 뒤 반환된 SHA-256을 `--plan`에 지정합니다. 원본 반영 명령은 KiCad 잠금을 검사하고 디렉터리 핸들을 고정한 뒤 백업을 만듭니다. 셸 권한을 가진 에이전트도 승인 문구를 입력할 수 있습니다. 호스트의 승인 설정과 `--plan-only`의 한계는 [보안 정책](SECURITY.ko.md)에서 확인합니다.
 
-`run`, 보관본, PDF 캐시, 격리된 KiCad 설정과 임시 파일의 기본 위치는 `%LOCALAPPDATA%\kicad-ai-workbench`입니다. `KAI_DATA_ROOT`로 다른 경로를 지정할 수 있습니다. 이전 설치 폴더에 `runs/`나 `archive/`가 남아 있다면 경로를 바꾸기 전에 `kai doctor --quick`으로 현재 위치를 확인합니다. 설계 사본, 제조 출력물, 다운로드한 PDF, `profiles/local/`, PC별 설정 파일은 Git에 커밋하지 않습니다.
+설계 사본, 제조 출력물, 다운로드한 PDF, `profiles/local/`, 설정과 실행 데이터는 Git에 커밋하지 않습니다. 개발용 Git 작업 폴더에서만 테스트 격리에 `KAI_DATA_ROOT`를 사용할 수 있습니다.
 
 ## 라이선스
 

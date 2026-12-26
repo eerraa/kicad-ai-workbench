@@ -4,7 +4,7 @@ Use this reference to add sources or manually obtained PDFs during [schematic re
 
 `kai datasheets <run>` checks manufacturer URLs in `sources.json` first. Local entries in `<DATA_ROOT>/datasheets/sources.json` override the repository seed in `datasheets/sources.json`. The schematic's `Datasheet` field comes next.
 
-Read `paths.datasheets_seed` and `paths.datasheets_cache` from `kai doctor --quick`. The cache is `DATA_ROOT/datasheets/`, normally `%LOCALAPPDATA%\kicad-ai-workbench\datasheets\`. Downloads go into the cache and then into `work/<project>/datasheets/`. Both `kicad-happy` and `kai review-merge` read the run copy.
+Read `paths.datasheets_seed` and `paths.datasheets_cache` from `kai doctor --quick`. The release cache is `<release-root>/.kai-state/datasheets/`. Downloads go into the cache and then into `work/<project>/datasheets/`. Both `kicad-happy` and `kai review-merge` read the run copy.
 
 | File | Location | Git | Purpose |
 |---|---|---|---|

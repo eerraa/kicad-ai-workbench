@@ -6,6 +6,8 @@
 
 기능 브랜치나 별도 Git 작업 트리에서 개발합니다. [Windows 설치 안내](README.ko.md)에 따라 개발 환경을 준비하고, 기존 설치와 전역 스킬 링크는 그대로 둡니다. 로컬 PCB 진단에는 `-WithAnalysis`, C11 커널에는 `-WithNative`, Freerouting 테스트에는 `-WithFreerouting`을 추가합니다. 새 환경에서 설치를 검증하는 방법은 [Windows CI](.github/workflows/ci.yml)에서 확인합니다.
 
+Linux 개발 폴더에서 `sh setup.sh --with-analysis`로 설치하고 `.venv/bin/python -X utf8 -m unittest discover -s tests -v`를 실행합니다. 테스트 원본은 테스트 데이터 루트 밖에 둡니다. [Linux CI](.github/workflows/linux.yml)를 참고합니다. `python3 package_release.py --output release.zip`에서 작업 폴더 밖의 새 출력 경로를 지정하면 커밋된 HEAD로 ZIP을 만듭니다.
+
 ## 변경 사항 검증하기
 
 버그를 수정하기 전에 문제를 재현하는 회귀 테스트를 추가합니다. 테스트용으로 만든 데이터나 [공개 예제](examples/two-resistor/README.ko.md)를 사용합니다. ERC, DRC, 변경 채택 검사와 `VERIFIED`에 필요한 근거 요건은 그대로 유지합니다.

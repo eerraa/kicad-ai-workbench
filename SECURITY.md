@@ -4,7 +4,7 @@
 
 ## Trust boundary
 
-Use `kai` on Windows 10 or 11 x64 with KiCad 10.0.x. Windows directory handles protect source updates against path swaps, and Job Objects supervise child processes. Other platforms are rejected before a run is created.
+Windows 10/11 x64 and Linux support KiCad 10.0.x. Linux uses supervised process groups with timeouts. Windows directory handles protect source updates and Job Objects contain durable jobs. Linux refuses both operations, including dry runs of source publication. Other systems are unsupported.
 
 The workbench limits accidental changes. A process running under your account with unrestricted shell access can still modify files or invoke the CLI directly. The job catalog restricts only requests submitted through that interface. Treat design text, PDFs, command suggestions and journal fields as untrusted input. Review the evidence and requested action before granting permission.
 
@@ -16,7 +16,7 @@ The workbench limits accidental changes. A process running under your account wi
 
 ## Local data and network access
 
-Keep runs, archives and review packets private. They can contain designs, absolute paths, manufacturing files and downloaded PDFs. New installations use `%LOCALAPPDATA%\kicad-ai-workbench` by default. Check `kai doctor` for a data root inside a Git checkout.
+Keep the release directory private. Runs, archives, logs and review packets can contain designs, absolute paths, manufacturing files and downloaded PDFs. Check `doctor --quick` before working. Never repack a used installation.
 
 KiCad processes use isolated configuration, cache and temporary directories. Path checks restrict traversal, links, network paths and alternate data streams. Local PCB analysis uses staged inputs, bounded execution and Python-level I/O restrictions. Use host firewall rules if offline operation must be enforced.
 

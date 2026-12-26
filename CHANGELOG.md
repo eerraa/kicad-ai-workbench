@@ -6,6 +6,8 @@
 
 **New**
 
+- Check KiCad 10.0.x projects headlessly on Linux. Windows and Linux releases keep runs, archives and private files beside the launcher tree. Rerun setup after moving a release.
+
 - See saved evidence for one or more boards with `kai evidence`, check analyzer findings against exact geometry with `kai advisory`, and record the owner's decision on one finding with `kai disposition` as `retained`, `explained` or `to-measure`. `kai evidence --since` compares the strict DRC of two runs. `kai drc --strict` shows violations hidden by ignored checks. Its result on the unmodified copy is kept as a baseline for later runs.
 - Measure routed length with `kai pcb path`, reference-layer coverage with `kai pcb coverage`, and declared plugs, probes, heights, power loops and exposed-pad paste with `kai pcb assembly`. `kai pcb assign` estimates pin and LED orders without changing any file, and `kai pcb assign-check` compares an edited schematic with the chosen candidate.
 - Browse a board with its open findings and missing 3D models offline with `kai review gallery`, and link several boards with `kai review gallery-index`.

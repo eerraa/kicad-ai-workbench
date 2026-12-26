@@ -6,10 +6,10 @@ Use this guide for software, tests and documentation. [AGENTS.md](../AGENTS.md) 
 
 | Location | Responsibility |
 |---|---|
-| `pyproject.toml`, `kai.ps1`, `bin/`, `src/kai/` | Package metadata, CLI, domain modules, skill and PATH integration. Setup generates the native `bin/kai.exe` launcher. |
+| `pyproject.toml`, `kai.ps1`, `bin/`, `src/kai/` | Package metadata, CLI, domain modules, skill and PATH integration. Windows Git setup generates the native `bin/kai.exe` launcher. Distributions ship `bin/kai` and `kai.ps1`. |
 | `src/kai/kicad_scripts/`, `src/kai/pcb_native/` | KiCad 10 bundled Python scripts and optional MSVC x64 PCB kernels |
 | `tests/`, `examples/two-resistor/` | Unit tests, regressions and the public end-to-end example |
-| `setup.ps1`, `tools/lock.json` | Local installation, optional extensions and pinned inputs |
+| `setup.ps1`, `setup.sh`, `bootstrap.py`, `package_release.py`, `tools/lock.json` | Local installation, optional extensions and pinned inputs |
 | `skills/kicad-verify-route/` | Path-independent entry skill and stage-specific references |
 | `AGENTS.md`, `docs/`, [README](../README.md), [Security](../SECURITY.md), [Contributing](../CONTRIBUTING.md) | Task routing, development rules, decisions, setup, security and contribution guidance |
 
@@ -17,7 +17,7 @@ Edit the tracked skill and its `references/*.md` directly. `kai integrate instal
 
 Validate the candidate in its own checkout. Keep the installed checkout and registered skill links unchanged during development. Follow the [installation guide](../README.md) for an authorized deployment. Use `kai --version`, `kai doctor --quick` and `kai integrate status` to distinguish the installed CLI, its dependencies and the linked skill from the development checkout.
 
-Keep `runs/`, `archive/`, `profiles/local/`, downloaded documents, machine settings and generated binaries out of Git. Check new shared fixtures for private data. See the [contribution rules](../CONTRIBUTING.md).
+Keep `.kai-state/`, `runs/`, `archive/`, `profiles/local/`, downloaded documents, machine settings and generated binaries out of Git. Check new shared fixtures for private data. See the [contribution rules](../CONTRIBUTING.md).
 
 ## Code changes
 

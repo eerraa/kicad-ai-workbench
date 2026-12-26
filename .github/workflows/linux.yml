@@ -1,0 +1,37 @@
+name: Linux portable checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  headless:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 30
+    steps:
+      - name: Install headless KiCad from signed Debian backports
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git unzip python3 libcairo2
+          echo 'deb [signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/backports.list
+          apt-get update
+          apt-get install -y --no-install-recommends -t trixie-backports kicad kicad-symbols kicad-footprints
+          kicad-cli version | grep '^10\.0\.'
+          /usr/bin/python3 -c 'import pcbnew; assert pcbnew.Version().startswith("10.0.")'
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.13.9"
+      - name: Exercise an extracted release from another directory
+        run: python3 tests/portable_smoke.py
+      - name: Test Linux boundaries, storage and diagnostics with local analysis
+        run: |
+          export KAI_DATA_ROOT="$RUNNER_TEMP/kai-test-data"
+          sh setup.sh --with-analysis
+          .venv/bin/python -X utf8 -m unittest discover -s tests -p 'test_linux_cli.py' -v
+          PYTHONPATH=tests .venv/bin/python -X utf8 -m unittest -v test_bootstrap test_portable test_cli_install test_doctor test_integrate test_public_hardening test_lifecycle test_run test_run_records test_skill_contract test_diagnostic_calls test_pcb_aux
+          git diff --check

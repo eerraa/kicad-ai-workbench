@@ -6,6 +6,8 @@
 
 **추가**
 
+- Linux에서 KiCad 10.0.x 프로젝트를 GUI 없이 검사할 수 있습니다. Windows와 Linux 배포판은 run, 보관본과 비공개 데이터를 배포 폴더에 둡니다. 이동 후 설치를 다시 실행합니다.
+
 - `kai evidence`로 여러 보드의 저장된 근거를 함께 보고, `kai advisory`로 분석기 지적을 정확한 형상과 대조하며, `kai disposition`으로 지적 하나에 대한 소유자의 결정을 `retained`, `explained`, `to-measure`로 구분해 기록합니다. `kai evidence --since`로 두 run의 엄격 DRC를 비교합니다. `kai drc --strict`는 무시된 검사 때문에 드러나지 않은 위반을 보여 줍니다. 수정 전 사본에서 얻은 결과는 이후 실행과 비교할 기준선으로 보존합니다.
 - `kai pcb path`로 배선 길이를, `kai pcb coverage`로 기준층을 벗어난 배선을, `kai pcb assembly`로 프로필에 적은 플러그, 프로브, 높이, 전원 루프와 노출 패드 페이스트를 확인합니다. `kai pcb assign`은 파일을 바꾸지 않고 핀과 LED 순서를 추정하며, `kai pcb assign-check`는 수정한 회로도가 선택한 후보와 같은지 비교합니다.
 - `kai review gallery`로 보드와 열린 지적, 3D 모델 누락을 오프라인에서 살펴보고, `kai review gallery-index`로 여러 보드를 한 페이지에 연결합니다.

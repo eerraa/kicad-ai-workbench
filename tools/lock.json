@@ -1,5 +1,5 @@
 {
- "_note": "Pinned inputs of the workbench. Default setup.sh and setup.ps1 installs core verification only; optional extensions (Freerouting/JRE, MSVC native kernels, local kicad-tools analysis, AGPL PyMuPDF) require explicit opt-in flags.",
+ "_note": "Pinned inputs of the workbench. By default setup.sh and setup.ps1 install core verification only; optional extensions (Freerouting/JRE, MSVC native kernels, local kicad-tools analysis, AGPL PyMuPDF) require explicit opt-in flags.",
  "python": {"version": "3.12.16", "manager": "uv"},
  "pypdf": {"pip": "pypdf==7.1.1"},
  "kicad_tools": {"pip": "kicad-tools==0.27.0", "optional": true},

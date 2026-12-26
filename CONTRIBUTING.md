@@ -6,6 +6,8 @@
 
 Use a feature branch or separate worktree. Follow the [Windows installation guide](README.md) in your development checkout, leaving the installed checkout and global skill links unchanged. Add `-WithAnalysis` for local PCB diagnostics, `-WithNative` for C11 kernels, or `-WithFreerouting` for router tests. See [Windows CI](.github/workflows/ci.yml) for clean installation checks.
 
+On Linux run `sh setup.sh --with-analysis` in the checkout. Use `.venv/bin/python -X utf8 -m unittest discover -s tests -v`. Keep test sources outside the test data root. See [Linux CI](.github/workflows/linux.yml). Build a fresh ZIP from committed HEAD with `python3 package_release.py --output release.zip` using a new output path outside the checkout.
+
 ## Verify changes
 
 Add a regression test that reproduces each bug before fixing it. Use synthetic fixtures or the [public example](examples/two-resistor/README.md). Keep ERC, DRC, acceptance checks, and the evidence requirements for `VERIFIED` intact.

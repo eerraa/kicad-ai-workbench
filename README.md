@@ -4,6 +4,26 @@
 
 `kai` is a local CLI for reviewing KiCad 10 schematics, comparing PCB layouts, and preparing manufacturing files. It runs KiCad checks on isolated copies. You can use the commands directly or give a coding agent the [English workbench skill](skills/kicad-verify-route/SKILL.md).
 
+## Portable releases on Linux and Windows
+
+Extract the ZIP into a writable private directory. Keep the whole directory together. Each release uses its own `runs/<run-id>/`, `archive/` and `.kai-state/` (private caches, settings for child tools and temporary files). Run-specific temporary files stay in the run. The launcher ignores storage overrides including `KAI_DATA_ROOT` and old `data_root` settings. Unsafe paths or insufficient permissions stop the command. Check the absolute paths with `doctor --quick`.
+
+On **Windows**, use the prerequisites below, then run `pwsh -NoProfile -File setup.ps1` and `.\kai.ps1 doctor` in the extracted folder. Portable releases use `kai.ps1` directly. The native PATH integration below is for Git checkouts.
+
+On **Linux**, install Python 3, Git, uv 0.13.6 or newer, Cairo, and KiCad 10.0.x with matching system Python bindings. On Debian 13 with the official signed trixie-backports repository enabled, an administrator can install `kicad` from that suite with `apt install -t trixie-backports kicad`. Check the candidate version first. No desktop session is required for the checks.
+
+```sh
+kicad-cli version
+/usr/bin/python3 -c 'import pcbnew; print(pcbnew.Version())'
+sh setup.sh
+./bin/kai doctor --quick
+./bin/kai doctor
+```
+
+Use `--kicad-bin DIR` and `--kicad-python FILE` for custom paths, or set `KAI_KICAD_BIN` and `KAI_KICAD_PYTHON`. Keep pcbnew outside the workbench venv. Optional flags are `--with-analysis` for local PCB analysis and `--with-pymupdf` for the AGPL renderer. Setup needs network access for pinned public inputs.
+
+**Moving or upgrading.** Stop active commands, back up the entire private directory and extract new release files over it without deleting extra files. Rerun setup at the destination with the desired options. It rebuilds a moved virtual environment. Never copy a venv as a portable runtime. No old runs are imported, moved or deleted. Keep old installations for their existing runs. Recheck paths and evidence after a move. Do not share an installed directory or logs.
+
 ## Install on Windows
 
 Use Windows 10 or 11 x64, [KiCad 10.0.x](https://www.kicad.org/), PowerShell 7 (`pwsh`), [uv](https://docs.astral.sh/uv/) 0.13.6 or later, and Git. Run these commands in PowerShell 7 in a path without `'` or `#`.
@@ -72,7 +92,7 @@ Combine switches as needed. Run `kai doctor` after installation. A detected depe
 
 Only [`kai source-apply`](skills/kicad-verify-route/references/source-apply.md) writes changes back to source. An explicit request to update specific source files already authorizes that scope. Record the request with `--approval`, review the `--dry-run` output, and use its SHA-256 with `--plan`. The command checks KiCad locks, pins directory handles, and creates backups. An agent with shell access can supply approval text. See [Security](SECURITY.md) for host controls and the limits of `--plan-only`.
 
-Runs, archives, cached PDFs, isolated KiCad settings, and temporary files default to `%LOCALAPPDATA%\kicad-ai-workbench`. Set `KAI_DATA_ROOT` to choose another location. Check `kai doctor --quick` before switching locations, especially if an older checkout contains `runs/` or `archive/`. Keep design copies, manufacturing outputs, downloaded PDFs, `profiles/local/`, and machine-specific settings out of version control.
+Keep design copies, exports, downloaded PDFs, `profiles/local/`, settings and runtime data out of Git. Only development checkouts can use `KAI_DATA_ROOT` for test isolation.
 
 ## License
 
