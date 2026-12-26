@@ -17,6 +17,13 @@ MAX_RESULT_BYTES = 16 * 1024**2
 
 
 def _limit_memory():
+    if sys.platform == "linux":
+        import resource
+        # Limit address space before importing third-party code. Preserve tighter host limits.
+        limits = resource.getrlimit(resource.RLIMIT_AS)
+        cap = min([MEMORY_BYTES, *(n for n in limits if n != resource.RLIM_INFINITY)])
+        resource.setrlimit(resource.RLIMIT_AS, (cap, cap))
+        return
     # The outer supervisor continues to own the process tree and deadline. This nested
     # job adds only a per-process commit limit, before importing any optional packages.
     from kai.job_process import _ExtendedLimits, _api, _check

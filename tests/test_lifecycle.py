@@ -386,8 +386,8 @@ class LockTest(Base):
             child.stdin.flush()
             self.assertEqual(child.wait(timeout=10), 0)
 
-        with mock.patch.object(lifecycle.time, "monotonic", lambda: clock[0]), \
-                mock.patch.object(lifecycle.time, "sleep", release_owner):
+        # Only fake the lock's clock. On POSIX child.wait(timeout=...) itself polls with time.sleep.
+        with mock.patch.object(lifecycle, "time", wraps=time, monotonic=lambda: clock[0], sleep=release_owner):
             with lifecycle.run_lock(self.run_dir, "waiting", wait_timeout=1):
                 self.assertGreater(clock[0], 0)
                 self.assertEqual(lifecycle.read_lock(self.run_dir)["command"], "waiting")
@@ -460,8 +460,7 @@ class LockTest(Base):
             child.stdin.flush()
             self.assertEqual(child.wait(timeout=10), 0)
 
-        with mock.patch.object(lifecycle.time, "monotonic", lambda: clock[0]), \
-                mock.patch.object(lifecycle.time, "sleep", release_owner):
+        with mock.patch.object(lifecycle, "time", wraps=time, monotonic=lambda: clock[0], sleep=release_owner):
             code, data, err = kai("gate", self.run_dir, "--status", "PASS", "--reason", "r",
                                   "--wait-lock", "1")
         self.assertEqual(code, 0, err)
@@ -485,6 +484,35 @@ class LockTest(Base):
         self.assertEqual(cm.exception.code, 2)
         self.assertEqual(target.read_bytes(), b"preserve")
         self.assertFalse(lifecycle.holds_lock(self.run_dir))
+
+    @unittest.skipUnless(sys.platform == "linux", "POSIX release unlinks a still-open file")
+    def test_release_between_open_and_stat_retries_on_a_new_descriptor(self):
+        path = self.run_dir / lifecycle.LOCK_NAME
+        path.touch()
+        real_open = os.open
+        released = False
+
+        def open_during_release(*args, **kwargs):
+            nonlocal released
+            fd = real_open(*args, **kwargs)
+            if not released and Path(args[0]) == path:
+                path.unlink()
+                released = True
+            return fd
+
+        with mock.patch.object(lifecycle.os, "open", open_during_release):
+            with lifecycle.run_lock(self.run_dir, "next", wait_timeout=1):
+                self.assertTrue(released)
+                self.assertEqual(lifecycle.read_lock(self.run_dir)["command"], "next")
+        self.assertFalse(path.exists())
+
+    @unittest.skipUnless(sys.platform == "linux", "POSIX release unlinks a still-open file")
+    def test_release_does_not_unlink_a_different_file(self):
+        path = self.run_dir / lifecycle.LOCK_NAME
+        with lifecycle.run_lock(self.run_dir, "original"):
+            path.unlink()
+            path.write_bytes(b"another owner")
+        self.assertEqual(path.read_bytes(), b"another owner")
 
     def test_interrupted_lock_record_write_releases_descriptor(self):
         with mock.patch.object(lifecycle.os, "write", side_effect=KeyboardInterrupt):

@@ -5,6 +5,8 @@
 !/tools/lock.json
 /.kicad-config/
 /.tmp/
+/.kai-state/
+/.kai-portable
 /kai.settings.json
 
 # --- local host configuration ---

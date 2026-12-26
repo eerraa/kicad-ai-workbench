@@ -288,6 +288,8 @@ class InputTest(AssemblyRun, unittest.TestCase):
         (self.work["dir"] / "empty.step").write_text("", encoding="utf-8")
         source = self.outside / "source"
         (source / "lib").mkdir(parents=True)
+        # POSIX needs the project directory for project/../lib to be traversable.
+        (source / self.run.meta["project_rel_dir"]).mkdir(parents=True, exist_ok=True)
         (source / "lib" / "s.step").write_text("ISO-10303-21;", encoding="utf-8")
         self.run.meta["source_root"] = str(source)  # beside the project folder: not copied into the run
         cases = {'(model "${KIPRJMOD}/m.step")': "ok", '(model "${KIPRJMOD}/../lib/s.step")': "ok",

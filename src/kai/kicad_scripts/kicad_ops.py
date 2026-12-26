@@ -876,7 +876,7 @@ def load_template(pretty_dir, fp_name, mod_sha256):
         raw_bytes = fh.read()
     if hashlib.sha256(raw_bytes).hexdigest() != mod_sha256.lower():
         return None, "template_sha256_mismatch"
-    with tempfile.TemporaryDirectory(prefix="kai-fp-", suffix=".pretty") as iso_dir:
+    with tempfile.TemporaryDirectory(prefix="kai-fp-", suffix=".pretty", dir=os.environ.get("TMPDIR")) as iso_dir:
         with open(os.path.join(iso_dir, fp_name + ".kicad_mod"), "wb") as fh:
             fh.write(raw_bytes)
         fp = pcbnew.FootprintLoad(iso_dir, fp_name, False)

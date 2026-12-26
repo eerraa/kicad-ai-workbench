@@ -165,7 +165,23 @@ class Run:
 
     @classmethod
     def resolve(cls, ref: str) -> "Run":
+        from .core import PORTABLE
         p = Path(ref)
+        if PORTABLE:
+            if path_hazard(str(ref)):
+                die("unsafe portable run reference")
+            if p.name == str(ref):
+                # Resolve an ID in this release even if a same-named folder exists in cwd.
+                p = RUNS / p
+                if not os.path.lexists(p) and RUNS.exists():
+                    matches = [d for d in RUNS.iterdir() if str(ref) in d.name]
+                    if len(matches) != 1:
+                        die(f"run not found or ambiguous: {ref}")
+                    p = matches[0]
+            if (Path(os.path.abspath(p)).parent != RUNS or ".." in p.parts
+                    or entry_problem(p, folder=True) or not p.is_dir()):
+                die(f"expected a real run folder directly under {RUNS}")
+            return cls(p)
         if not p.exists():
             matches = sorted(RUNS.glob(f"*{ref}*")) if RUNS.exists() else []
             if len(matches) != 1:

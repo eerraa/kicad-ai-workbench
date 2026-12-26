@@ -331,7 +331,7 @@ class PathTest(Base):
             self.assertFalse(core.inside_unlinked(Path(UNC) / "s.kicad_sch", self.root))
             self.assertFalse(core.inside(Path(UNC) / "s.kicad_sch", self.root))
         unc = [str(r) for r in refs if "kai-unc-test" in str(r)]
-        self.assertEqual(unc, [f"{UNC}\\s.kicad_sch", f"{UNC}\\t.kicad_sch"])
+        self.assertEqual(unc, [str(Path("//kai-unc-test.invalid/share/s.kicad_sch")), f"{UNC}\\t.kicad_sch"])
         self.assertIn(proj.resolve() / "sub.kicad_sch", refs)
         self.assertEqual(ok, [])
         self.assertEqual(sorted(r["reason"].split(":")[0] for r in refused),

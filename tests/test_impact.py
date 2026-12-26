@@ -128,7 +128,7 @@ class ImpactTest(Base):
             try:
                 code, out, _ = kai("impact", run)
             finally:
-                os.rmdir(self.root / "Linked")
+                (os.rmdir if os.name == "nt" else os.unlink)(self.root / "Linked")
         self.assertEqual((code, [u["input"] for u in out["unchecked"]]), (1, [str(self.root / "Linked")]))
 
     def test_a_shared_sheet_is_unchecked_and_the_own_board_files_are_not(self):

@@ -14,6 +14,7 @@ from ctypes import wintypes
 from pathlib import Path
 
 from .core import entry_problem, now, path_hazard, print_json, read_json, sha256_file, write_json
+from .platform_support import PUBLICATION_REQUIRES_WINDOWS
 from .run import Run, _plain_rel, _walk
 
 
@@ -783,7 +784,7 @@ def plan_apply(run: Run, files: list[str], approval: str, accept_final_fail: str
     from .project import source_root_problem, verify_source
 
     if os.name != "nt":
-        raise ValueError("guarded source publication requires Windows; no unsafe fallback is available")
+        raise ValueError(PUBLICATION_REQUIRES_WINDOWS)
     if not approval.strip():
         raise ValueError("--approval must contain the user's explicit authorization")
     if problem := source_root_problem(run.meta):
@@ -878,6 +879,8 @@ def _recheck(run: Run, record: dict) -> None:
 
 
 def execute_apply(run: Run, record: dict) -> dict:
+    if os.name != "nt":
+        raise ValueError(PUBLICATION_REQUIRES_WINDOWS)
     base = safe_path(run.path / "scratch" / "source-apply", folder=True)
     base.mkdir(parents=True, exist_ok=True)
     folder = Path(tempfile.mkdtemp(prefix="apply-", dir=base))
@@ -994,10 +997,12 @@ def cmd_source_apply(a) -> int:
     from .job_process import machine_lock
     from .lifecycle import refuse_if_closing, run_lock
 
-    run = Run.resolve(a.run)
     plan_only = bool(getattr(a, "plan_only", False) or os.environ.get("KAI_PLAN_ONLY") == "1")
     expected_plan = getattr(a, "plan", None)
     try:
+        if os.name != "nt":
+            raise ValueError(PUBLICATION_REQUIRES_WINDOWS)
+        run = Run.resolve(a.run)
         if plan_only and not a.dry_run:
             raise ValueError("plan-only mode (KAI_PLAN_ONLY=1 / --plan-only) blocks source publication; use --dry-run")
         guard = contextlib.nullcontext() if a.dry_run else run_lock(run.path, "kai source-apply")

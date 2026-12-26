@@ -229,6 +229,9 @@ def acquire_lock(run_dir: Path, command: str, wait_timeout: float = 0) -> bool:
         if fd is not None:
             try:
                 fst = os.fstat(fd)
+                if os.name != "nt" and fst.st_nlink == 0:
+                    # A releasing owner unlinked this inode after open(). Close it and retry within the deadline.
+                    continue
                 if fst.st_nlink != 1 or not stat.S_ISREG(fst.st_mode) or (problem := entry_problem(path)):
                     _refuse_lock_file(run_dir, problem or "was linked to another file while being opened")
                 # A releasing holder may unlink this file; only write if the path still names our handle.
@@ -258,7 +261,7 @@ def _close_held(run_dir: Path, unlink: bool) -> None:
     path = Path(run_dir) / LOCK_NAME
     with contextlib.suppress(OSError):
         os.ftruncate(fd, 0)  # a file left behind holds no record
-    if unlink and os.name != "nt":
+    if unlink and os.name != "nt" and _fd_is_path(fd, path):
         with contextlib.suppress(OSError):
             os.unlink(path)  # while still locked: a waiter that opened this file sees the path changed
     with contextlib.suppress(OSError):

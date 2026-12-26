@@ -137,7 +137,12 @@ class ToolTempTest(TempCase):
         self.assertEqual(rc, 0, err)
         tmpdir = re.search(r"java\.io\.tmpdir = (.+)", err + out).group(1).strip()
         self.assertEqual(Path(tmpdir), run.path / "tmp")
-        self.assertTrue(any(p.name.startswith("hsperfdata_") for p in (run.path / "tmp").iterdir()))
+        if sys.platform == "linux":
+            rc, flags, err, _ = core.run_cmd([core.JAVA, "-XX:+PrintFlagsFinal", "-version"])
+            self.assertEqual(rc, 0, err)
+            self.assertRegex(flags, r"UsePerfData\s*:?=\s*false")
+        else:
+            self.assertTrue(any(p.name.startswith("hsperfdata_") for p in (run.path / "tmp").iterdir()))
         self.assertEqual(list(self.sentinel.iterdir()), [])
 
     @unittest.skipUnless(core.KICAD_CLI.is_file(), "no kicad-cli")

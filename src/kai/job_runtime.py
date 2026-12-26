@@ -12,6 +12,7 @@ from . import core, job_assessment, lifecycle, operation_context
 from .job_schema import (BOUND_SCHEMA, FILE_FIELDS, TERMINAL, plain_id, relative_path,
                          start_namespace, validate_request, validate_result)
 from .job_inputs import copy_inputs, digest
+from .platform_support import require_jobs
 from .run import Run
 
 MAX_OUTPUT = 1024 * 1024  # command_output bytes; larger results stay in stdout.log and their reports
@@ -191,6 +192,9 @@ def _environment(job_dir):
                KAI_KICAD_PYTHON=str(core.KICAD_PY), PYTHONUTF8="1", PYTHONIOENCODING="utf-8",
                TEMP=str(temp), TMP=str(temp), TMPDIR=str(temp),
                KICAD_CONFIG_HOME=str(temp / "kicad-config"), KICAD_CACHE_HOME=str(temp / "kicad-cache"))
+    if core.PORTABLE:
+        from . import portable
+        portable.pin_environment(env, core.PORTABLE, temp, worker=True)
     return env
 
 
@@ -223,8 +227,7 @@ def submit(request):
 
 def _submit(request):
     from .job_process import submission_lock
-    if os.name != "nt":
-        raise ValueError("durable kai execution requires Windows Job Object containment on this host")
+    require_jobs()
     request = validate_request(request)
     job_id = request["request_id"]
     with submission_lock(core.DATA_ROOT, job_id):
@@ -365,6 +368,7 @@ def list_jobs(run_id):
 
 
 def cancel(run_id, job_id):
+    require_jobs()
     directory = _job_dir(run_id, job_id)
     state = status(run_id, job_id)
     if state["state"] in TERMINAL:
@@ -471,6 +475,7 @@ def _finish(directory, state, terminal, exit_code, error=None):
 
 
 def supervise(run_id, job_id):
+    require_jobs()
     from .job_process import OwnedProcessTree, ProcessCleanupError, current_identity
     directory = _job_dir(run_id, job_id)
     with lifecycle.run_lock(directory, "kai job supervisor", wait_timeout=10):
@@ -549,6 +554,7 @@ def _cleanup_stranded_captures(tmp_dir: Path) -> None:
 
 
 def execute(run_id, job_id):
+    require_jobs()
     directory = _job_dir(run_id, job_id)
     state = _read(directory, "status.json")
     request = validate_request(_read(directory, "request.json"))

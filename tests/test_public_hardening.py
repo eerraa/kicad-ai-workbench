@@ -199,17 +199,18 @@ class DatasheetDownloaderHardeningTest(unittest.TestCase):
 
 
 class PlanBindingAndPlatformGateTest(unittest.TestCase):
-    def test_non_windows_refused_unless_explicitly_opted_in(self):
-        with mock.patch.object(core.os, "name", "posix"), \
+    def test_linux_supported_and_unknown_hosts_always_refused(self):
+        with mock.patch.object(core.os, "name", "posix"), mock.patch.object(sys, "platform", "linux"), \
                 mock.patch.dict(os.environ, {}, clear=False):
             os.environ.pop("KAI_ALLOW_UNSUPPORTED_PLATFORM", None)
-            err = io.StringIO()
-            with redirect_stderr(err), self.assertRaises(SystemExit) as cm:
-                core.require_supported_platform()
-            self.assertEqual(cm.exception.code, 2)
-            self.assertIn("unsupported platform", err.getvalue())
-            with mock.patch.dict(os.environ, {"KAI_ALLOW_UNSUPPORTED_PLATFORM": "1"}):
-                core.require_supported_platform()
+            core.require_supported_platform()
+            for override in ({}, {"KAI_ALLOW_UNSUPPORTED_PLATFORM": "1"}):
+                err = io.StringIO()
+                with mock.patch.dict(os.environ, override), mock.patch.object(sys, "platform", "darwin"), \
+                        redirect_stderr(err), self.assertRaises(SystemExit) as cm:
+                    core.require_supported_platform()
+                self.assertEqual(cm.exception.code, 2)
+                self.assertIn("unsupported platform", err.getvalue())
 
     def test_plan_only_blocks_finalizing_commands_and_source_apply_plan_hash_verified(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -245,18 +246,23 @@ class PlanBindingAndPlatformGateTest(unittest.TestCase):
             with mock.patch.object(runmod, "RUNS", runs), \
                     mock.patch.object(project, "RUNS", runs), \
                     mock.patch.object(lifecycle, "RUNS", runs):
-                # --dry-run succeeds even under KAI_PLAN_ONLY=1 and returns plan_sha256
+                # Windows supports dry-run and plan binding. Linux must refuse both before taking a lock.
                 with mock.patch.dict(os.environ, {"KAI_PLAN_ONLY": "1"}):
                     rc_dry, dry, err_dry = kai("source-apply", run_dir, "p/p.kicad_sch",
                                                "--approval", "reviewed", "--dry-run")
-                    self.assertEqual(rc_dry, 0, err_dry)
-                    self.assertTrue(dry["dry_run"])
-                    self.assertEqual(len(dry["plan_sha256"]), 64)
+                    if os.name == "nt":
+                        self.assertEqual(rc_dry, 0, err_dry)
+                        self.assertTrue(dry["dry_run"])
+                        self.assertEqual(len(dry["plan_sha256"]), 64)
+                    else:
+                        self.assertEqual(rc_dry, 2)
+                        self.assertIn("requires Windows", err_dry)
                     # Non-dry-run blocked under KAI_PLAN_ONLY=1
                     rc_blk, _, err_blk = kai("source-apply", run_dir, "p/p.kicad_sch",
-                                             "--approval", "reviewed", "--plan", dry["plan_sha256"])
+                                             "--approval", "reviewed", "--plan",
+                                             dry["plan_sha256"] if os.name == "nt" else "0" * 64)
                     self.assertEqual(rc_blk, 2)
-                    self.assertIn("plan-only", err_blk)
+                    self.assertIn("plan-only" if os.name == "nt" else "requires Windows", err_blk)
                     rc_gate, _, err_gate = kai("gate", run_dir, "--status", "PASS", "--reason", "ok")
                     self.assertEqual(rc_gate, 2)
                     self.assertIn("plan-only", err_gate)
@@ -277,16 +283,21 @@ class PlanBindingAndPlatformGateTest(unittest.TestCase):
                             with self.subTest(action=action, target=target):
                                 rc, _, err = kai("integrate", action, target)
                                 self.assertEqual(rc, 2)
-                                self.assertIn("plan-only", err)
+                                self.assertIn("requires Windows" if target == "path" and os.name != "nt"
+                                              else "plan-only", err)
                     # Read-only integrate status stays allowed in plan-only mode
                     rc_is, _, err_is = kai("integrate", "status")
                     self.assertEqual(rc_is, 0, err_is)
 
                 # Wrong --plan hash is refused without modifying source
-                rc_bad, bad, _ = kai("source-apply", run_dir, "p/p.kicad_sch",
+                rc_bad, bad, err_bad = kai("source-apply", run_dir, "p/p.kicad_sch",
                                      "--approval", "reviewed", "--plan", "0" * 64)
-                self.assertEqual((rc_bad, bad["status"]), (1, "refused"))
-                self.assertIn("--plan hash mismatch", bad["error"])
+                if os.name == "nt":
+                    self.assertEqual((rc_bad, bad["status"]), (1, "refused"))
+                    self.assertIn("--plan hash mismatch", bad["error"])
+                else:
+                    self.assertEqual(rc_bad, 2)
+                    self.assertIn("requires Windows", err_bad)
                 self.assertEqual((src / "p.kicad_sch").read_text(encoding="utf-8"), "(kicad_sch v1)\n")
 
                 # Exact --plan hash succeeds on Windows

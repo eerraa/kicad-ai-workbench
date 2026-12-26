@@ -1,0 +1,13 @@
+#!/bin/sh
+# The checkout may have moved or been invoked through a symlink on PATH.
+set -eu
+launcher=$(readlink -f -- "$0")
+root=$(dirname -- "$(dirname -- "$launcher")")
+venv=$root/.venv
+if [ -L "$venv" ] || [ -L "$venv/bin" ] || [ -L "$venv/.kai-root" ] ||
+   [ ! -x "$venv/bin/python" ] || [ ! -f "$venv/.kai-root" ] ||
+   [ "$(cat -- "$venv/.kai-root")" != "$root" ]; then
+    echo "kai: missing or moved environment. Rerun setup.sh in this release." >&2
+    exit 2
+fi
+exec "$venv/bin/python" -I -B -X utf8 "$root/src/kai/__main__.py" "$@"

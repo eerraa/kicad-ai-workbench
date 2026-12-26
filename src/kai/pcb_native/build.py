@@ -1,6 +1,6 @@
 """Build a reviewed native kernel with MSVC x64; never use historical executables.
 
-Usage: python scripts/pcb_native/build.py [--operation geodesic|route] [--output DIRECTORY | --register]
+Usage: python -m kai.pcb_native.build [--operation geodesic|route] [--output DIRECTORY | --register]
 --register (setup.ps1) keeps a registered kernel that still verifies, otherwise
 builds one and registers it in tools/pcb-native/kernels.json (register()).
 Each operation in OPERATIONS has its own source, executable, wire protocol and
@@ -30,13 +30,9 @@ import sys
 import tempfile
 import time
 
+from kai.core import WORKBENCH as ROOT
 
 HERE = Path(__file__).resolve().parent
-_CAND_ROOT = HERE.parents[2]
-ROOT = Path(os.environ["KAI_WORKBENCH"]) if os.environ.get("KAI_WORKBENCH") else (
-    _CAND_ROOT if (_CAND_ROOT / "pyproject.toml").is_file() or (_CAND_ROOT / "tools" / "lock.json").is_file()
-    else HERE.parent
-)
 # The reviewed source, executable, wire protocol and the hard limits compiled
 # into that source; the adapters accept a record only for their operation.
 OPERATIONS = {
@@ -234,7 +230,7 @@ def run_contained(command, *, name, folder, env, timeout):
         _check(job)
         limits = _Limits(flags=0x2000)  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
         _check(k.SetInformationJobObject(job, 9, ctypes.byref(limits), ctypes.sizeof(limits)))
-        environment = dict(os.environ if env is None else env, TMP=str(logs), TEMP=str(logs))
+        environment = dict(os.environ if env is None else env, TMP=str(logs), TEMP=str(logs), TMPDIR=str(logs))
         with (logs / "stdout").open("xb") as out, (logs / "stderr").open("xb") as err:
             process = subprocess.Popen(command, cwd=folder, env=environment,
                                        stdin=subprocess.DEVNULL, stdout=out, stderr=err,
@@ -317,6 +313,8 @@ def _banner(tool, env, folder):
 def build(output=None, operation="geodesic"):
     if operation not in OPERATIONS:
         raise ValueError(f"unknown native operation {operation!r}; expected one of {sorted(OPERATIONS)}")
+    if os.name != "nt":
+        raise _unavailable("builds require Windows")
     base = Path(output) if output is not None else ROOT / "tools" / "pcb-native"
     base.mkdir(parents=True, exist_ok=True)
     stem = Path(OPERATIONS[operation]["binary"]).stem
@@ -464,6 +462,8 @@ def ensure(operation):
     """Keep a registered kernel of `operation` that still verifies (core.native_kernel); otherwise build one
     into the registration's folder and register it. Returns (record path, whether it was built now)."""
     from kai import core
+    if os.name != "nt":
+        raise _unavailable("builds require Windows")
     try:
         return Path(core.native_kernel(operation)["build_record"]), False
     except core.NativeKernelError:

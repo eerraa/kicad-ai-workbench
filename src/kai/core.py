@@ -20,7 +20,10 @@ import time
 from pathlib import Path
 
 
+from . import portable
+
 PACKAGE_ROOT = Path(__file__).resolve().parent
+PORTABLE = portable.release_root(PACKAGE_ROOT)
 
 
 def _default_user_data_root() -> Path:
@@ -36,6 +39,8 @@ def _default_user_data_root() -> Path:
 
 
 def _detect_workbench() -> Path:
+    if PORTABLE:
+        return PORTABLE
     override = os.environ.get("KAI_WORKBENCH")
     if override:
         return Path(os.path.abspath(os.path.expanduser(override)))
@@ -61,6 +66,8 @@ def _load_json_quiet(path: Path) -> dict:
 
 
 def _settings_file() -> Path:
+    if PORTABLE:
+        return PORTABLE / "kai.settings.json"
     override = os.environ.get("KAI_SETTINGS_FILE")
     if override:
         return Path(os.path.abspath(os.path.expanduser(override)))
@@ -86,6 +93,8 @@ def _data_root(env, settings: dict, *, workbench: Path | None = None) -> tuple[P
 
     A folder inside the workbench (other than the workbench itself, whose runs/ and archive/ are
     git-ignored) is refused: git would see the private design data kept there."""
+    if PORTABLE and workbench is None:
+        return PORTABLE, "portable release"
     wb_path = WORKBENCH if workbench is None else Path(workbench)
     wb_real = os.path.normcase(os.path.realpath(wb_path))
     for value, origin in ((env.get("KAI_DATA_ROOT"), "KAI_DATA_ROOT"),
@@ -109,7 +118,8 @@ def _data_root(env, settings: dict, *, workbench: Path | None = None) -> tuple[P
 DATA_ROOT, DATA_ROOT_FROM = _data_root(os.environ, SETTINGS)
 RUNS = DATA_ROOT / "runs"
 ARCHIVE = DATA_ROOT / "archive"
-DS_CACHE = DATA_ROOT / "datasheets"
+STATE_ROOT = DATA_ROOT / ".kai-state" if PORTABLE else DATA_ROOT
+DS_CACHE = STATE_ROOT / "datasheets"
 SEED_DS_SOURCES = WORKBENCH / "datasheets" / "sources.json"
 
 
@@ -117,7 +127,8 @@ def data_root_info() -> dict:
     in_checkout = os.path.normcase(os.path.realpath(DATA_ROOT)) == os.path.normcase(os.path.realpath(WORKBENCH))
     return {
         "path": str(DATA_ROOT), "from": DATA_ROOT_FROM, "exists": DATA_ROOT.is_dir(),
-        "in_checkout": in_checkout,
+        "portable": bool(PORTABLE), "private": str(STATE_ROOT),
+        "in_checkout": in_checkout and not PORTABLE,
         "runs": str(RUNS), "archive": str(ARCHIVE), "datasheets": str(DS_CACHE),
         "kicad_config": str(KICAD_CONFIG_HOME), "tmp": str(TMP_ROOT), "shims": str(SHIMS_DIR),
     }
@@ -134,7 +145,8 @@ def _default_kicad_bin() -> str:
 KICAD_BIN = Path(os.environ.get("KAI_KICAD_BIN") or SETTINGS.get("kicad_bin") or _default_kicad_bin())
 KICAD_CLI = KICAD_BIN / f"kicad-cli{EXE}"
 # A Python that can `import pcbnew`: KiCad's bundled interpreter on Windows.
-KICAD_PY = Path(os.environ.get("KAI_KICAD_PYTHON") or SETTINGS.get("kicad_python") or KICAD_BIN / f"python{EXE}")
+_DEFAULT_KICAD_PY = Path("/usr/bin/python3") if sys.platform == "linux" else KICAD_BIN / f"python{EXE}"
+KICAD_PY = Path(os.environ.get("KAI_KICAD_PYTHON") or SETTINGS.get("kicad_python") or _DEFAULT_KICAD_PY)
 _LOCAL_VENV_SCRIPTS = WORKBENCH / ".venv" / ("Scripts" if os.name == "nt" else "bin")
 VENV_SCRIPTS = _LOCAL_VENV_SCRIPTS if (_LOCAL_VENV_SCRIPTS / f"python{EXE}").is_file() else Path(sys.executable).resolve().parent
 VENV_PY = VENV_SCRIPTS / f"python{EXE}"
@@ -148,7 +160,7 @@ FREEROUTING_JAR = TOOLS / LOCK.get("freerouting", {}).get("file", "freerouting/f
 JAVA = next(iter(sorted((TOOLS / "jre").rglob(f"bin/java{EXE}"))), Path(shutil.which("java") or "java"))
 FREEROUTING = [JAVA, f"-Xmx{SETTINGS.get('freerouting_xmx', '6g')}", "-Djava.awt.headless=true",
                "-jar", FREEROUTING_JAR]
-FREEROUTING_HOME = TOOLS / "freerouting" / "userdata"
+FREEROUTING_HOME = STATE_ROOT / "freerouting" if PORTABLE else TOOLS / "freerouting" / "userdata"
 # Never send usage data; keep settings/logs in the workbench. (Freerouting still
 # GETs api.github.com/repos/freerouting/freerouting/releases/latest at start-up;
 # no design data is included and there is no switch for it.)
@@ -181,6 +193,8 @@ def native_kernel(operation: str) -> dict:
     from kai.pcb_native.build import OPERATIONS
     from .pcb_geodesic import BackendError
     from .pcb_native import BuildRecord
+    if os.name != "nt":
+        raise NativeKernelError("native kernels require Windows MSVC x64")
     folder = NATIVE_KERNELS.parent
     how = (f"build it with `{VENV_PY} -m kai.pcb_native.build --operation {operation} "
            f"--register` (MSVC x64 Build Tools; `setup.ps1 -WithNative` runs it too), which builds a verified "
@@ -403,6 +417,13 @@ def path_hazard(s: str) -> str | None:
             return "drive-relative path"
         if not drive and rest.startswith(("\\", "/")):
             return "root-relative path (no drive)"
+    else:
+        # A project copied from Windows must not rebind a drive- or root-relative
+        # reference to a same-named entry in the Linux caller's working directory.
+        if s.startswith("\\"):
+            return "root-relative path (no drive)"
+        if re.match(r"^[A-Za-z]:(?![/\\])", s):
+            return "drive-relative path"
     if ":" in rest:
         return "alternate data stream or invalid path"
     return None
@@ -707,8 +728,8 @@ def replace_file(src: Path, dst: Path) -> None:
 # use a workbench-private config home seeded with copies of the user's global
 # library tables, so results match the user's KiCad and their settings are
 # never written.
-KICAD_CONFIG_HOME = DATA_ROOT / (".kicad-config" if DATA_ROOT == WORKBENCH else "kicad-config")
-KICAD_SETTINGS_VERSION = SETTINGS.get("kicad_settings_version", "10.0")
+KICAD_CONFIG_HOME = STATE_ROOT / (".kicad-config" if STATE_ROOT == WORKBENCH else "kicad-config")
+KICAD_SETTINGS_VERSION = "10.0" if PORTABLE else SETTINGS.get("kicad_settings_version", "10.0")
 
 
 def _default_user_kicad_config() -> Path:
@@ -745,6 +766,11 @@ def _refresh_kicad_variables(common: Path, private: Path) -> None:
 
 def ensure_kicad_config() -> Path:
     dst = KICAD_CONFIG_HOME / KICAD_SETTINGS_VERSION
+    if PORTABLE:
+        portable.ensure_private_dir(PORTABLE, dst)
+        for name in ("sym-lib-table", "fp-lib-table", "design-block-lib-table", "kicad_common.json"):
+            if problem := entry_problem(dst / name):
+                die(f"unsafe KiCad configuration: {dst / name} {problem}")
     try:
         dst.mkdir(parents=True, exist_ok=True)
         for name in ("sym-lib-table", "fp-lib-table", "design-block-lib-table"):
@@ -775,7 +801,9 @@ def ensure_kicad_config() -> Path:
 # <run>/tmp/ for the run a command works on (registered by Run), else .tmp/.
 # KiCad's cache home (3D model cache etc.; default %LOCALAPPDATA%\KiCad\<version>)
 # moves into .tmp/ as well; it only holds regenerable data.
-TMP_ROOT = DATA_ROOT / (".tmp" if DATA_ROOT == WORKBENCH else "tmp")
+TMP_ROOT = STATE_ROOT / (".tmp" if STATE_ROOT == WORKBENCH else "tmp")
+if PORTABLE:
+    FREEROUTING.insert(1, f"-Duser.home={STATE_ROOT}")
 KICAD_CACHE_HOME = TMP_ROOT / "kicad-cache"
 SHIMS_DIR = TMP_ROOT / "shims"
 _active_run: Path | None = None
@@ -788,6 +816,8 @@ def set_active_run(path: Path | None) -> None:
 
 def temp_dir() -> Path:
     d = _active_run / "tmp" if _active_run else TMP_ROOT
+    if PORTABLE:
+        portable.ensure_private_dir(PORTABLE, d)
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -799,6 +829,9 @@ def tool_env(extra: dict | None = None) -> dict:
     from .pdfshim import ensure_shims
     env = os.environ.copy()
     path_parts = [str(KICAD_BIN)]
+    if PORTABLE:
+        portable.ensure_private_dir(PORTABLE, SHIMS_DIR)
+        portable.ensure_private_dir(PORTABLE, KICAD_CACHE_HOME)
     with contextlib.suppress(OSError):
         path_parts.append(str(ensure_shims(SHIMS_DIR, VENV_PY)))
     path_parts.extend([str(VENV_SCRIPTS), env.get("PATH", "")])
@@ -812,6 +845,8 @@ def tool_env(extra: dict | None = None) -> dict:
     tmp = str(temp_dir())
     env.update(TEMP=tmp, TMP=tmp, TMPDIR=tmp)
     env.update(extra or {})
+    if PORTABLE:
+        portable.pin_environment(env, PORTABLE, Path(tmp))
     return env
 
 
@@ -856,6 +891,9 @@ def run_cmd(cmd: list, *, cwd: Path | None = None, timeout: float | None = None,
                                       "## stdout\n" + out_s + "\n## stderr\n" + err_s, errors="replace")
             return rc, out_s, err_s, elapsed
     capture_dir = operation.temp_dir if (operation is not None and operation.temp_dir is not None) else temp_dir()
+    if cmd and Path(cmd[0]) == Path(JAVA) and (PORTABLE or sys.platform == "linux"):
+        # HotSpot on Linux uses /tmp/hsperfdata_* regardless of TMPDIR.
+        cmd = [cmd[0], "-XX:-UsePerfData", f"-Djava.io.tmpdir={temp_dir()}", *cmd[1:]]
     try:
         res = run_supervised(
             [str(c) for c in cmd], cwd=cwd, env=tool_env(env),
@@ -888,13 +926,9 @@ def die(msg: str, code: int = 2):
 
 
 def require_supported_platform() -> None:
-    """Fail closed on unsupported OSes before creating state unless explicitly opted out for development."""
-    if os.name != "nt" and os.environ.get("KAI_ALLOW_UNSUPPORTED_PLATFORM") != "1":
-        die(
-            "unsupported platform: KiCad AI Workbench v0.1 requires Windows 10/11 x64 "
-            "(durable Job Object containment and handle-pinned source-apply are Windows-only). "
-            "Set KAI_ALLOW_UNSUPPORTED_PLATFORM=1 only for unsupported developer experiments."
-        )
+    """Reject unsupported hosts before creating any state."""
+    if os.name != "nt" and sys.platform != "linux":
+        die("unsupported platform: KiCad AI Workbench requires Windows 10/11 x64 or Linux")
 
 
 _JSON_OBSERVER = ContextVar("kai_json_observer", default=(None, False))

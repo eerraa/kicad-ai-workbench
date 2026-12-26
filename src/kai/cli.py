@@ -53,10 +53,10 @@ import math
 import os
 import sys
 
-from .core import die, require_supported_platform
+from .core import die
 from .run import Run
 from .lifecycle import cmd_close, cmd_list, cmd_start, refuse_if_closing, run_lock
-from . import cli_result, jobs, library, pcb
+from . import cli_result, core, jobs, library, pcb, platform_support, portable
 from .project import cmd_init, cmd_profile, cmd_verify_source
 from .schematic import (
     cmd_context, cmd_datasheets, cmd_diff, cmd_erc, cmd_happy, cmd_netlist, cmd_pins, cmd_review_merge,
@@ -677,7 +677,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _invoke(a, argv) -> int:
-    require_supported_platform()
+    platform_support.require_command(a)
     plan_only = bool(getattr(a, "plan_only", False) or os.environ.get("KAI_PLAN_ONLY") == "1")
     preview = a.cmd == "disposition" and a.batch is not None and a.record is None
     if plan_only and (
@@ -691,6 +691,12 @@ def _invoke(a, argv) -> int:
     ):
         die(f"plan-only mode (KAI_PLAN_ONLY=1 / --plan-only) blocks `kai {a.cmd}`; "
             "run outside plan-only mode after explicit user review")
+    if core.PORTABLE:
+        read_only = (a.cmd in READ_ONLY or a.cmd == "list" or preview
+                     or (a.cmd == "job" and a.job_cmd in ("schema", "validate", "list", "status"))
+                     or (a.cmd == "doctor" and a.quick)
+                     or (a.cmd == "integrate" and a.integrate_cmd == "status"))
+        portable.prepare(core.PORTABLE, read_only=read_only)
     ref = getattr(a, "run", None)
     if ref is None:
         return a.fn(a)
@@ -725,6 +731,8 @@ def _invoke(a, argv) -> int:
     with run_lock(run.path, command, wait_timeout=a.wait_lock):
         if a.cmd != "close":
             refuse_if_closing(run.path)  # read after taking the lock: close records it while holding the lock
+        if a.cmd in ("erc", "netlist", "drc"):
+            platform_support.require_check_cli()
         return fn(a)
 
 

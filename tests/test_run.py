@@ -109,13 +109,13 @@ class WriteThroughTest(unittest.TestCase):
         os.rmdir(self.root / "j") if os.name == "nt" else os.unlink(self.root / "j")
         for s, hazard in (("//srv/share/m.step", "UNC"), ("\\\\srv\\share\\m.step", "UNC"),
                           ("\\\\?\\C:\\x.step", "UNC or device"), ("\\\\.\\pipe\\x", "UNC or device"),
-                          ("C:\\x.step:s", "stream"), ("C:/x.step", None), ("rel/x.step", None)):
+                          ("C:\\x.step:s", "stream"), ("C:/x.step", None if os.name == "nt" else "invalid path"),
+                          ("rel/x.step", None)):
             with self.subTest(path=s):
                 got = core.path_hazard(s)
                 self.assertTrue(got is None if hazard is None else hazard in got, got)
-        if os.name == "nt":
-            self.assertIn("drive-relative", core.path_hazard("C:x.step"))
-            self.assertIn("root-relative", core.path_hazard("\\x.step"))
+        self.assertIn("drive-relative", core.path_hazard("C:x.step"))
+        self.assertIn("root-relative", core.path_hazard("\\x.step"))
 
 
 class RunTest(unittest.TestCase):

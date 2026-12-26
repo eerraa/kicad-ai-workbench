@@ -13,7 +13,7 @@ from contextvars import ContextVar
 from pathlib import Path
 
 from .core import (
-    ARCHIVE, DATA_ROOT, FREEROUTING_JAR, HAPPY, JAVA, KCT, KICAD_CLI, RUNS, WORKBENCH, die, entry_problem, inside,
+    ARCHIVE, DATA_ROOT, FREEROUTING_JAR, HAPPY, JAVA, KCT, KICAD_CLI, LOCK, RUNS, WORKBENCH, die, entry_problem, inside,
     inside_unlinked,
     is_link, now, path_hazard, print_json, read_json, remove_file, run_cmd, set_active_run, sha256_file, write_json,
 )
@@ -41,7 +41,11 @@ def tool_versions() -> dict:
         rc, out, _, _ = run_cmd(["git", "-C", HAPPY, "log", "-1", "--format=%h %s"], timeout=60)
         v["kicad_happy"] = out.strip()[:80] if rc == 0 else None
     else:
+        pin = LOCK.get("kicad_happy", {})
+        marker = HAPPY / "lock-sha256.txt"
         v["kicad_happy"] = None
+        if marker.is_file() and not entry_problem(marker) and marker.read_bytes() == pin.get("sha256", "").encode():
+            v["kicad_happy"] = pin.get("commit")
     return v
 
 

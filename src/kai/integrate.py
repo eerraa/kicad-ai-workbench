@@ -8,7 +8,7 @@ import stat
 from pathlib import Path
 from typing import Any
 
-from .core import WORKBENCH, die, print_json
+from .core import PORTABLE, WORKBENCH, data_root_info, die, print_json
 
 SKILL_NAME = "kicad-verify-route"
 
@@ -111,23 +111,23 @@ def _is_reparse_link(path: Path) -> bool:
     return False
 
 
+def launcher_path(workbench: Path) -> Path:
+    if os.name == "nt" and PORTABLE:
+        return workbench / "kai.ps1"
+    return workbench / "bin" / ("kai.exe" if os.name == "nt" else "kai")
+
+
 def ensure_bin_launcher(workbench: Path) -> Path:
     """Materialize the native PE `bin/kai.exe` launcher from `.venv/Scripts/kai.exe` (removes legacy `bin/kai.cmd`)."""
     wb = Path(workbench)
+    if PORTABLE or os.name != "nt":
+        launcher = launcher_path(wb)
+        if not launcher.is_file():
+            raise ValueError(f"missing workbench launcher: {launcher}")
+        return launcher
     bin_dir = wb / "bin"
     bin_dir.mkdir(parents=True, exist_ok=True)
     legacy_cmd = bin_dir / "kai.cmd"
-    if os.name != "nt":
-        src = wb / ".venv" / "bin" / "kai"
-        dst = bin_dir / "kai"
-        if not src.is_file():
-            raise ValueError(f"installed console script not found: {src}")
-        data = src.read_bytes()
-        if not dst.is_file() or dst.read_bytes() != data:
-            from .pdfshim import _publish_bytes
-            _publish_bytes(dst, data)
-            os.chmod(dst, 0o755)
-        return dst
     src_exe = wb / ".venv" / "Scripts" / "kai.exe"
     if not src_exe.is_file():
         raise ValueError(f"installed console script not found: {src_exe} (run setup.ps1 or `uv pip install -e .`)")
@@ -208,6 +208,8 @@ def uninstall_skill(workbench: Path, *, home: Path | None = None, force: bool = 
 
 
 def integrate_path(workbench: Path) -> dict:
+    if PORTABLE:
+        raise ValueError(f"portable releases do not install a PATH launcher. Use {launcher_path(workbench)}")
     if os.name != "nt":
         raise ValueError("`kai integrate path` manages the Windows HKCU user PATH only")
     import ctypes
@@ -230,6 +232,8 @@ def integrate_path(workbench: Path) -> dict:
 
 
 def uninstall_path(workbench: Path) -> dict:
+    if PORTABLE:
+        raise ValueError("portable releases do not manage the user PATH")
     if os.name != "nt":
         raise ValueError("`kai integrate uninstall path` manages the Windows HKCU user PATH only")
     import ctypes
@@ -253,8 +257,9 @@ def uninstall_path(workbench: Path) -> dict:
 def integration_status(workbench: Path, *, home: Path | None = None) -> dict:
     skill = skill_status(workbench, home=home)
     links = {name: info["target"] for name, info in skill["hosts"].items()}
-    launcher = workbench / "bin" / ("kai.exe" if os.name == "nt" else "kai")
+    launcher = launcher_path(workbench)
     return {"workbench": str(workbench), "hosts": {"skill": links},
+            "data_root": data_root_info(),
             "launcher": str(launcher), "on_path": shutil.which("kai")}
 
 

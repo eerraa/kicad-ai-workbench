@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shutil
+import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -674,13 +675,14 @@ def _install_and_paths_info(workbench: Path) -> tuple[dict, dict]:
     from . import core, integrate
     wb = Path(workbench)
     is_checkout = (wb / "pyproject.toml").is_file()
-    cli_bin = wb / "bin" / ("kai.exe" if os.name == "nt" else "kai")
+    cli_bin = integrate.launcher_path(wb)
     venv_cli = VENV_SCRIPTS / f"kai{EXE}"
     ps1 = wb / "kai.ps1"
     install = {
-        "type": "editable-checkout" if is_checkout else "installed-package",
+        "type": "portable" if core.PORTABLE else "editable-checkout" if is_checkout else "installed-package",
         "workbench": str(wb),
-        "cli": str(cli_bin) if cli_bin.is_file() else (str(venv_cli) if venv_cli.is_file() else shutil.which("kai")),
+        "cli": str(cli_bin) if core.PORTABLE or cli_bin.is_file() else (
+            str(venv_cli) if venv_cli.is_file() else shutil.which("kai")),
         "ps1": str(ps1) if ps1.is_file() else None,
         "python": str(VENV_PY),
     }
@@ -744,7 +746,9 @@ def cmd_doctor(a) -> int:
         "data_root": dr,
         "paths": paths,
         "settings_style_valid": _settings_style_valid(),
-        "kicad_cli": KICAD_CLI.exists(),
+        "kicad_cli": KICAD_CLI.is_file(),
+        "kicad_cli_path": str(KICAD_CLI),
+        "kicad_python_path": str(KICAD_PY),
         "pdfshim": pdfshim_status,
         "pdfshim_native_exe": pdfshim_native_exe,
         "skill": skill_st,
@@ -752,6 +756,9 @@ def cmd_doctor(a) -> int:
     }
 
     warnings: list[str] = []
+    if sys.platform == "linux":
+        from .platform_support import LINUX_COMMANDS
+        checks["linux_baseline_commands"] = LINUX_COMMANDS
     if os.name == "nt" and pdfshim_status and not pdfshim_native_exe and not shutil.which("pdftotext"):
         warnings.append(
             "native kai-pdftotext.exe launcher is missing in .venv/Scripts; re-run setup.ps1 or "
@@ -789,14 +796,28 @@ def cmd_doctor(a) -> int:
                           "kicad_bin": str(KICAD_BIN), "kicad_python": str(KICAD_PY),
                           "java": str(JAVA), "default_style": SETTINGS.get("style")}
     from .kicad_backend import get_backend
-    ver = get_backend().version(timeout=120, runner=run_cmd)
-    checks["kicad_python_pcbnew"] = ver.stdout.strip() if ver.returncode == 0 else False
+    try:
+        ver = get_backend().version(timeout=120, runner=run_cmd)
+        checks["kicad_python_pcbnew"] = ver.stdout.strip() if ver.returncode == 0 else False
+    except OSError:
+        checks["kicad_python_pcbnew"] = False
     cfg = ensure_kicad_config() / KICAD_SETTINGS_VERSION
     checks["isolated_kicad_config"] = {"path": str(cfg),
                                        "global_tables": sorted(p.name for p in cfg.glob("*-lib-table"))}
 
-    versions = tool_versions()
+    try:
+        versions = tool_versions()
+    except OSError:
+        versions = {}
+        warnings.append("Could not launch a version probe. Check the configured tools and permissions.")
     checks["versions"] = versions
+    if sys.platform == "linux":
+        from .platform_support import kicad_10_0
+        checks["kicad_10_0"] = (kicad_10_0(versions.get("kicad_cli"))
+                                and kicad_10_0(checks["kicad_python_pcbnew"] or None))
+        if not checks["kicad_10_0"]:
+            warnings.append("Linux requires KiCad 10.0.x for both kicad-cli and Python pcbnew. "
+                            "Check KAI_KICAD_BIN and KAI_KICAD_PYTHON.")
     png_backend = pcb_render.available_png_renderer()
     checks["optional"] = {
         "freerouting_jar": True if (FREEROUTING_JAR.exists() and Path(JAVA).exists()) else "absent",
@@ -806,7 +827,7 @@ def cmd_doctor(a) -> int:
         "png_renderer": png_backend or "absent",
         "analysis_kicad_tools": versions.get("kicad_tools") or "absent",
     }
-    if checks["optional"]["native_route"] == "absent":
+    if os.name == "nt" and checks["optional"]["native_route"] == "absent":
         warnings.append("native grid router kernel is absent (optional; run `setup.ps1 -WithNative` with MSVC x64)")
     checks["warnings"] = warnings
     checks["artifacts"] = artifacts()  # reported, never judged or deleted
@@ -815,6 +836,7 @@ def cmd_doctor(a) -> int:
         checks["settings_style_valid"],
         checks["kicad_cli"],
         checks["kicad_python_pcbnew"],
+        checks.get("kicad_10_0", True),
         checks["pdfshim"],
         checks["isolated_kicad_config"],
         skill_st.get("exists"),

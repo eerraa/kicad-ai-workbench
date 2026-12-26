@@ -154,7 +154,12 @@ class StartTest(Base):
 
         again = self.start(self.lib)
         self.assertEqual((again["action"], again["run"]), ("resumed", str(run)))
-        self.assertEqual(self.start(str(self.lib).upper())["run"], str(run))  # case-insensitive on Windows
+        upper = str(self.lib).upper()
+        if os.name == "nt" or Path(upper).exists():
+            self.assertEqual(self.start(upper)["run"], str(run))
+        else:
+            self.assertEqual(kai("start", upper)[0], 2)
+            self.assertEqual(self.start(self.lib)["run"], str(run))
         new = self.start(self.lib, "--new", "--with-3d")
         self.assertNotEqual(new["run"], str(run))
         self.assertTrue((Path(new["run"]) / "work/Lib/3d/r.step").is_file())

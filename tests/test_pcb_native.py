@@ -408,7 +408,10 @@ class BuildTests(unittest.TestCase):
                     self.assertRaisesRegex(MsvcUnavailable, "MSVC x64 unavailable.*no other compiler"):
                 build(output)
             launched.assert_not_called()
-            self.assertEqual(list(output.iterdir()), [])
+            if os.name == "nt":
+                self.assertEqual(list(output.iterdir()), [])
+            else:
+                self.assertFalse(output.exists(), "unsupported hosts must not prepare a native build directory")
 
 
 if __name__ == "__main__":

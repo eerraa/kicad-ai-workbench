@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shlex
 import sys
 import tempfile
 from pathlib import Path
@@ -24,14 +25,11 @@ EXTRACTOR_VERSION = "kai-pdfshim/2"
 
 
 def _default_cache_root() -> Path:
+    from kai.core import DS_CACHE, PORTABLE
     override = os.environ.get("KAI_PDFTEXT_CACHE")
-    if override:
+    if override and not PORTABLE:
         return Path(override)
-    try:
-        from kai.core import DS_CACHE
-        return DS_CACHE / ".pdftext-cache"
-    except Exception:
-        return Path(sys.prefix).parent / "datasheets" / ".pdftext-cache"
+    return DS_CACHE / ".pdftext-cache"
 
 
 CACHE_ROOT = _default_cache_root()
@@ -65,6 +63,9 @@ class _PageCache:
     def __init__(self, path: str, layout: bool):
         self.path, self.layout = path, layout
         self.dir = CACHE_ROOT / _file_key(path)
+        from kai import core, portable
+        if core.PORTABLE:
+            portable.ensure_private_dir(core.PORTABLE, self.dir)
         self.reader = None
 
     def _load(self):
@@ -172,7 +173,7 @@ def ensure_shims(shims_dir: Path, python_exe: Path) -> Path:
     else:
         for name in ("pdftotext", "pdfinfo"):
             wrapper = shims_dir / name
-            body = f'#!/bin/sh\nexec "{py}" -I -X utf8 -m kai.pdfshim {name} "$@"\n'.encode("utf-8")
+            body = f'#!/bin/sh\nexec {shlex.quote(py)} -I -B -X utf8 -m kai.pdfshim {name} "$@"\n'.encode("utf-8")
             if not wrapper.is_file() or wrapper.read_bytes() != body:
                 _publish_bytes(wrapper, body)
                 os.chmod(wrapper, 0o755)
