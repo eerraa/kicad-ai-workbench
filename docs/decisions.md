@@ -1,6 +1,6 @@
 # Tool selection and design decisions
 
-**Version 0.0.1** · [한국어](decisions.ko.md) · [CLI review workflow](cli-first-workbench.md) · [Installation](../README.md)
+[한국어](decisions.ko.md) · [CLI review workflow](cli-first-workbench.md) · [Installation](../README.md) · [Changelog](../CHANGELOG.md)
 
 The first trials took place on October 10–11, 2026, on Windows 11 with KiCad 10.0.1. Later sections identify their own conditions. These measurements describe individual fixtures. They cannot predict performance on another board. See [run operations](../skills/kicad-verify-route/references/runs.md) and [PCB layout](../skills/kicad-verify-route/references/pcb-layout.md) for the current procedures and acceptance requirements.
 
@@ -8,13 +8,13 @@ The first trials took place on October 10–11, 2026, on Windows 11 with KiCad 1
 
 | Task | Selection | Rationale |
 |---|---|---|
-| Rule checks and board data | KiCad CLI and bundled Python | KiCad supplies authoritative ERC, netlists and DRC with schematic parity. Its board model supports DSN export, SES import and geometry extraction. |
+| Rule checks and board data | KiCad CLI and matching `pcbnew` bindings | KiCad supplies authoritative ERC, netlists and DRC with schematic parity. Its board model supports DSN export, SES import and geometry extraction. |
 | Schematic review | kicad-happy v2.3.2 | The verifier checks quotations against PDF pages and quarantines unsupported findings. |
 | Local PCB diagnostics | Optional kicad-tools 0.27.0 | A separate process invokes selected functions. Reports distinguish coverage from findings. |
 | Routing | Optional Freerouting 2.5.0 JAR with portable Temurin JRE 25, plus the MSVC x64 grid router | Bulk routing and constrained local routing use different engines with shared acceptance checks. |
 | Coordination | `kai` and the entry skill | The CLI records evidence, manages candidates and supports rollback. The skill guides interpretation and handoff. |
 
-The [pinned tools](../tools/lock.json) and [package dependencies](../pyproject.toml) define the installation. `kai integrate` manages skill links and the user PATH. The host controls shell access. `kai job schema` lists the restricted operations. The job interface excludes arbitrary commands and approvals. See the [security guide](../SECURITY.md).
+The [pinned tools](../tools/lock.json) and [package dependencies](../pyproject.toml) define the installation. [Installation type and host capabilities](../README.md#launchers-and-platform-support) determine which integrations are available. The host controls shell access. `kai job schema` lists the restricted operations. The job interface excludes arbitrary commands and approvals. See the [security guide](../SECURITY.md).
 
 The default workflow leaves out optional simulation tools and distributor integrations that require API keys and transmit the BOM. On request, `kai datasheets` retrieves public documents directly from manufacturers. Freerouting's embedded servers and analytics stay disabled. A startup version query can still contact the GitHub releases API without sending design data. The portable JRE avoids a system Java installation and the serialization failures observed with the native Freerouting CLI.
 

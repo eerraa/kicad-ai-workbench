@@ -1,6 +1,6 @@
 # CLI와 진입 스킬을 이용한 KiCad 설계 검토
 
-**버전 0.0.1** · [English](cli-first-workbench.md) · [설치](../README.ko.md) · [도구 선정과 한계](decisions.ko.md)
+[English](cli-first-workbench.md) · [설치](../README.ko.md) · [도구 선정과 한계](decisions.ko.md) · [변경 기록](../CHANGELOG.ko.md)
 
 `kai`로 검사를 재현하고 [진입 스킬](../skills/kicad-verify-route/SKILL.md)을 참고해 결과를 해석합니다. 검토를 인계받은 사람이 설계 버전과 확인한 요구사항, 남은 결정에 필요한 근거를 추적할 수 있도록 기록합니다.
 
@@ -8,7 +8,7 @@
 
 셸 권한은 호스트에서 관리합니다. 제안 문구, 설계 텍스트, 로그와 PDF 인용은 데이터로 취급합니다. [보안 안내](../SECURITY.ko.md)에 설명된 대로 `kai --plan-only`는 `optimize` 등 지정된 동작을 차단합니다. 이 모드에서도 run 데이터는 기록할 수 있습니다. 이 모드를 끄면 `optimize`가 `work/`를 변경할 수 있으므로 실행 전에 명시적인 검토가 필요합니다.
 
-Linux에서는 배포판의 `bin/kai`로 `doctor --quick`, `doctor`를 차례로 실행합니다. 요청 검토에는 `job schema`, `job validate`를 사용합니다. 승인된 검사는 `start`, `status`, `verify-source`, `erc`, `netlist`, `drc`를 직접 실행합니다. 지속형 job, MSVC 네이티브 커널, 사용자 PATH 변경, `source-apply`(`--dry-run` 포함)는 Windows에서만 지원합니다.
+명령 예시의 `kai`를 [현재 설치 방식에 맞는 실행기](../README.ko.md#실행기와-운영체제별-지원-범위)로 바꿉니다. 압축을 푼 폴더에서 Windows는 `.\kai.ps1`, Linux는 `./bin/kai`를 사용합니다. 꺾쇠괄호로 표시한 자리에는 실제 값을 넣습니다.
 
 ## 1. 현재 상태 확인
 
@@ -21,7 +21,7 @@ kai status <RUN> --history 10
 kai status <RUN> --calls --call-status error --limit 10
 ```
 
-빠른 검사는 설치된 기능과 스킬 일치 여부를 알려 줍니다. 설치가 감지된 패키지도 실제로 실행해야 동작을 확인할 수 있습니다. 기본 설치에는 PNG 렌더링용 CairoSVG가 포함됩니다. 로컬 보드 진단은 `-WithAnalysis`로 추가합니다. `integrate` 명령은 스킬 링크와 사용자 PATH를 관리합니다.
+`install`, `data_root`, `platform`, `skill.matches_cli`를 확인합니다. 다른 설치 경로가 나오면 run을 시작하기 전에 원하는 실행기로 바꿉니다. 설치가 감지된 패키지도 실제로 실행해야 동작을 확인할 수 있습니다. 기본 설치에는 PNG 렌더링용 CairoSVG가 포함됩니다. 로컬 보드 진단은 Windows에서 `-WithAnalysis`, Linux에서 `--with-analysis`로 추가합니다.
 
 `kai start`와 `kai status <RUN> --next`는 같은 기준으로 다음 단계를 안내합니다. `kai.next/1`에서는 기록된 게이트 판정과 현재 상태를 구분합니다. 예를 들어 `PASS`를 기록한 뒤 회로도 시트를 변경하면 게이트가 무효화될 수 있습니다.
 
@@ -41,10 +41,12 @@ kai status <RUN> --calls --call-status error --limit 10
 
 `kai job schema`로 지원하는 작업, 작업의 영향, 대상 run 종류와 요청 버전을 확인합니다. 개별 작업은 `kai job schema check.erc`처럼 조회합니다. CLI에서 직접 실행할 수 있는 명령의 범위가 더 넓습니다. job 목록에는 임의 셸 명령, 승인과 원본 반영이 포함되지 않습니다.
 
-다음 PowerShell 7 예시는 [기본 제공 프로젝트](../examples/two-resistor/README.ko.md)의 새 run을 시작할 권한이 있을 때만 설치한 저장소의 루트에서 실행합니다. run 이름은 표시용입니다. 실제 run 경로에서 ID를 추출하고 요청 ID는 따로 생성합니다. 첫 번째 명령 묶음은 run을 만들고 엄격 ERC 요청을 검증한 뒤 job 제출 전에 멈춥니다.
+Linux에서는 `job schema`와 `job validate`로 요청을 검토한 뒤 `./bin/kai erc <RUN> --strict`처럼 승인된 검사를 직접 실행합니다. job 제출과 실행 관리에는 `platform.durable_jobs=true`가 필요합니다.
+
+다음 Windows용 PowerShell 7 예시는 [기본 제공 프로젝트](../examples/two-resistor/README.ko.md)의 새 run을 시작할 권한이 있을 때만 워크벤치 최상위 폴더에서 실행합니다. 이름은 표시용입니다. 첫 번째 명령 묶음은 실제 run ID와 새 요청 ID로 엄격 ERC 요청을 검증한 뒤 job 제출 전에 멈춥니다.
 
 ```powershell
-$kai = (Resolve-Path .\bin\kai.exe -ErrorAction Stop).Path
+$kai = (Resolve-Path -LiteralPath .\kai.ps1 -ErrorAction Stop).Path
 & $kai job schema
 & $kai job schema check.erc
 $demo = & $kai start .\examples\two-resistor\two_resistor.kicad_pro --new --name demo | ConvertFrom-Json
@@ -62,7 +64,9 @@ $request = @{
     }
 } | ConvertTo-Json -Depth 8 -Compress
 
-$check = $request | & $kai job validate --request - | ConvertFrom-Json
+$requestFile = Join-Path $demo.run 'scratch/check-erc.json'
+Set-Content -LiteralPath $requestFile -Value $request -Encoding utf8NoBOM -ErrorAction Stop
+$check = & $kai job validate --request $requestFile | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or $check.valid -ne $true) { throw 'Request validation failed' }
 $check
 ```
@@ -70,7 +74,7 @@ $check
 `valid` 값과 `unchecked` 목록을 확인합니다. 검증은 run을 예약하지 않으며 후속 검사의 성공을 보장하지 않습니다. 검토 후 이 ERC job을 제출하려면 같은 PowerShell 세션에서 같은 요청을 사용합니다.
 
 ```powershell
-$receipt = $request | & $kai job submit --request - | ConvertFrom-Json
+$receipt = & $kai job submit --request $requestFile | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or -not $receipt.job_id) { throw 'Check the job list before retrying' }
 & $kai job list $runId
 & $kai job status $runId $receipt.job_id
@@ -78,7 +82,7 @@ if ($LASTEXITCODE -ne 0 -or -not $receipt.job_id) { throw 'Check the job list be
 
 제출 결과는 접수 여부를 알려 줍니다. job이 종료 상태에 도달할 때까지 상태 조회 명령을 반복합니다. 실행 중인 job을 취소하려면 `& $kai job cancel $runId $receipt.job_id`를 사용합니다. 작업이 중단되면 재시도하기 전에 기존 ID로 조회합니다. 원래 ID로 같은 요청을 다시 제출하면 기존 job으로 연결됩니다. `recovery_required`가 표시되면 먼저 복구합니다. 예시를 실행한 뒤에도 결과를 살펴볼 수 있도록 run은 열린 상태로 남습니다.
 
-`validate`와 `submit`은 최대 16 MiB의 UTF-8 JSON 문서 한 건을 받습니다. 파일을 읽으려면 `--request -`를 `--request request.json`으로 바꿉니다. 중복 키, 알 수 없는 필드와 비유한 수는 거부합니다. job이 진행되는 동안 경로와 잠금, 입력을 다시 확인합니다.
+`validate`와 `submit`은 최대 16 MiB의 UTF-8 JSON 문서 한 건을 받습니다. `kai.ps1`에서는 두 명령에 같은 요청 파일을 지정합니다. 표준 입력을 전달하는 실행기에서는 `--request -`도 사용할 수 있습니다. 중복 키, 알 수 없는 필드와 비유한 수는 거부합니다. job이 진행되는 동안 경로와 잠금, 입력을 다시 확인합니다.
 
 사본 변경을 검토 당시의 입력에 고정하려면 검증 결과의 `bound_request`를 확인한 뒤 그 객체를 제출합니다. 버전 2는 `expected_inputs`에 `work/`, 선택한 편집 사본, 규칙, 정책, 인자와 관련 파일의 정보를 결합합니다. `stale_input`이 표시되면 현재 버전을 다시 확인합니다. 버전 1 요청에는 이 입력 고정 기능이 없습니다.
 
@@ -138,7 +142,7 @@ kai compare <RUN> <CANDIDATE_ID> --explain --objective track_length --objective 
 
 USB 주변 변경만 조사한다면 같은 채움 조건으로 `kai pcb dump`를 두 번 실행하고 `kai pcb diff`로 대조합니다. job 요청에서 이에 해당하는 작업 이름은 `pcb.dump`와 `pcb.diff`입니다. 의도한 범위 밖의 변경도 확인합니다. `kai pcb connectivity`와 DRC를 실행하고, 조건이 정의되어 있으면 교차와 귀환 경로도 검사합니다. `kai pcb render`로 같은 배율의 그림을 만듭니다. 직전 단계에서 받은 산출물 경로와 해시를 사용합니다. 요청한 범위를 확인했거나 대상이 불확실하거나 반복해도 새 근거가 없으면 멈춥니다.
 
-풋프린트에 회로도 연결 정보(KIID_PATH)가 없어 `kai pcb sync`가 `reference_collision`으로 멈추면 `kai pcb relink <RUN> <LABEL>`로 복구 계획을 미리 봅니다. 참조 번호뿐 아니라 값, 풋프린트 이름, 핀 번호와 모든 패드의 넷까지 맞아야 후보가 됩니다. 부품 번호와 시트는 서로 어긋나지 않아야 하며, 부품 번호가 한쪽에 없으면 미리 보기에 표시합니다. `Net-(D1-A)`처럼 KiCad가 핀을 따라 붙인 넷 이름은 근거가 되지 않으므로 그 넷에 함께 연결된 다른 부품도 맞아야 합니다. 똑같은 부품이 더 있어 참조 번호로만 구별되는 후보는 따로 표시하고, 나머지 풋프린트는 이유와 함께 보여 줍니다. 회로도에서 번호가 바뀌었을 수 있는 풋프린트에는 어느 새 부품일 수 있는지도 표시합니다. 이때는 참조 번호부터 바로잡아야 합니다. 그대로 `kai pcb sync`를 실행하면 같은 부품이 하나 더 추가됩니다. 후보를 검토한 뒤 같은 명령에 `--apply <PLAN_SHA256>`을 붙이면 편집 사본에 연결 정보만 기록합니다. 그사이 입력이 바뀌었으면 거부합니다. 이어서 같은 사본에 `kai pcb sync <RUN> <LABEL> --continue`를 실행합니다.
+회로도 연결이 끊겨 `kai pcb sync`에서 `reference_collision`이 발생하면 `kai pcb relink <RUN> <LABEL>`로 복구 계획을 미리 봅니다. [연결 복구 검사](../skills/kicad-verify-route/references/pcb-edits.md)에 따라 번호가 바뀐 부품과 구별하기 어려운 후보를 확인한 뒤 `--apply <PLAN_SHA256>`으로 편집 사본에 계획을 적용합니다. 참조 번호가 같다는 사실만으로 같은 부품이라고 판단할 수 없습니다. 입력이 바뀌면 다시 미리 봅니다. 연결이 올바르면 같은 사본에 `kai pcb sync <RUN> <LABEL> --continue`를 실행합니다.
 
 ## 5. 로컬 진단 해석
 
@@ -185,4 +189,4 @@ USB 주변 변경만 조사한다면 같은 채움 조건으로 `kai pcb dump`�
 
 검증된 릴리스 상태는 라이브러리에도 영향을 받습니다. 마지막 `kai final` 이후 `work/`의 심볼, 풋프린트나 라이브러리 표가 바뀌면 내보낸 결과는 더 이상 `VERIFIED`가 아닙니다. 승인된 변경에 한 번만 쓸 수 있는 계획 해시는 [원본 반영 절차](../skills/kicad-verify-route/references/source-apply.md)에서 확인합니다.
 
-[회귀 시험](../tests/)에는 두 저항의 패드 거리가 10 mm에서 6 mm로 줄지만 연결이 끊기는 변경 사례가 있습니다. 비교 기능은 이 변경을 거부합니다. 이런 예제로 도구의 동작을 확인할 수 있습니다. 사용자 보드의 검증은 별도로 진행해야 합니다.
+[GitHub 회귀 시험](https://github.com/eerraa/kicad-ai-workbench/tree/main/tests)에는 두 저항의 패드 거리가 10 mm에서 6 mm로 줄지만 연결이 끊기는 변경 사례가 있습니다. 비교 기능은 이 변경을 거부합니다. 이런 예제로 도구의 동작을 확인할 수 있습니다. 사용자 보드의 검증은 별도로 진행해야 합니다.

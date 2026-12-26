@@ -4,7 +4,24 @@
 
 This project connects two 10 kΩ resistors in parallel between A and GND. Their nominal equivalent resistance is 5 kΩ. The [sample review](review-parts/passives.json) applies only to this example.
 
-## Check the isolated copy
+## Linux headless checks
+
+After [setup](../../README.md#portable-releases-on-linux-and-windows), run this from the workbench root to create a fresh run of the public example. The commands print the run path and stop at the first failure.
+
+```sh
+run=$(./bin/kai start "$PWD/examples/two-resistor/two_resistor.kicad_pro" --new --name demo |
+    python3 -c 'import json, sys; print(json.load(sys.stdin)["run"])') &&
+printf '%s\n' "$run" &&
+./bin/kai verify-source "$run" &&
+./bin/kai erc "$run" &&
+./bin/kai netlist "$run" &&
+./bin/kai drc "$run" &&
+./bin/kai status "$run" --next
+```
+
+Inspect the saved results in that run. This Linux example ends here and leaves the run open. The remaining sections use a separate Windows run.
+
+## Windows checks and review
 
 Run each command from the workbench root in PowerShell 7. Keep the same terminal open for all steps. Stop and investigate any failed command before continuing.
 

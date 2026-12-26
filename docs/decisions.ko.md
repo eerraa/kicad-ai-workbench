@@ -1,6 +1,6 @@
 # 도구 선정과 설계 결정
 
-**버전 0.0.1** · [English](decisions.md) · [CLI 검토 흐름](cli-first-workbench.ko.md) · [설치](../README.ko.md)
+[English](decisions.md) · [CLI 검토 흐름](cli-first-workbench.ko.md) · [설치](../README.ko.md) · [변경 기록](../CHANGELOG.ko.md)
 
 첫 시험은 2026년 10월 10~11일 Windows 11과 KiCad 10.0.1 환경에서 진행했습니다. 이후 시험 조건은 해당 절에 명시했습니다. 이 수치는 개별 시험 사례의 결과이므로 다른 보드의 성능을 예측할 수 없습니다. 현재 절차와 채택 요건은 [run 운영](../skills/kicad-verify-route/references/runs.md)과 [PCB 배치·배선](../skills/kicad-verify-route/references/pcb-layout.md) 문서를 참고하세요.
 
@@ -8,13 +8,13 @@
 
 | 작업 | 선정 도구 | 이유 |
 |---|---|---|
-| 규칙 검사와 보드 데이터 추출 | KiCad CLI와 내장 Python | KiCad의 ERC, 넷리스트, 회로도 일치 검사를 포함한 DRC를 판정 기준으로 사용합니다. 내장 보드 모델로 DSN 내보내기, SES 가져오기와 형상 추출을 수행합니다. |
+| 규칙 검사와 보드 데이터 추출 | KiCad CLI와 버전이 일치하는 `pcbnew` 바인딩 | KiCad의 ERC, 넷리스트, 회로도 일치 검사를 포함한 DRC를 판정 기준으로 사용합니다. 내장 보드 모델로 DSN 내보내기, SES 가져오기와 형상 추출을 수행합니다. |
 | 회로도 검토 | kicad-happy v2.3.2 | 인용문을 PDF 페이지와 대조하고 근거가 부족한 항목을 격리합니다. |
 | 로컬 PCB 진단 | 선택 설치하는 kicad-tools 0.27.0 | 별도 프로세스에서 지정된 함수만 호출합니다. 검사 범위와 발견 사항을 구분해 보고합니다. |
 | 배선 | 선택 설치하는 Freerouting 2.5.0 JAR와 휴대용 Temurin JRE 25, MSVC x64 격자 라우터 | 대량 배선과 제약이 많은 국소 배선에 서로 다른 엔진을 사용하고 공통 채택 검사를 적용합니다. |
 | 작업 관리 | `kai`와 진입 스킬 | CLI가 근거를 기록하고 후보 관리와 복구를 지원합니다. 스킬은 해석과 인수인계를 안내합니다. |
 
-[고정 도구 버전](../tools/lock.json)과 [패키지 의존성](../pyproject.toml)이 설치 구성을 정의합니다. `kai integrate`는 스킬 링크와 사용자 PATH를 관리합니다. 셸 권한은 호스트에서 관리합니다. `kai job schema`로 제한된 작업 목록을 확인합니다. job 인터페이스는 임의 명령과 승인 기능을 제공하지 않습니다. [보안 안내](../SECURITY.ko.md)를 참고하세요.
+[고정 도구 버전](../tools/lock.json)과 [패키지 의존성](../pyproject.toml)이 설치 구성을 정의합니다. 사용할 수 있는 연동 기능은 [설치 방식과 운영체제](../README.ko.md#실행기와-운영체제별-지원-범위)에 따라 달라집니다. 셸 권한은 호스트에서 관리합니다. `kai job schema`로 제한된 작업 목록을 확인합니다. job 인터페이스는 임의 명령과 승인 기능을 제공하지 않습니다. [보안 안내](../SECURITY.ko.md)를 참고하세요.
 
 기본 흐름에서는 선택형 시뮬레이션 도구와 API 키를 요구하고 BOM을 전송하는 유통사 연동을 제외했습니다. 요청이 있으면 `kai datasheets`로 제조사에서 공개 문서를 직접 받습니다. Freerouting의 내장 서버와 사용 통계 전송은 꺼 둡니다. 시작 시 버전 확인을 위해 GitHub 릴리즈 API에 접속할 수 있으며 설계 데이터는 보내지 않습니다. 휴대용 JRE를 사용하면 시스템 Java 설치가 필요 없고 Freerouting 네이티브 CLI에서 관찰한 직렬화 오류도 피할 수 있습니다.
 

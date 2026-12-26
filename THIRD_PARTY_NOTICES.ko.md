@@ -1,4 +1,4 @@
-# KiCad AI Workbench 0.0.1 제3자 고지
+# KiCad AI Workbench 제3자 고지
 
 [English](THIRD_PARTY_NOTICES.md) · **한국어** · [설치 안내](README.ko.md)
 
@@ -8,8 +8,8 @@
 
 | 구성 요소 | 라이선스 | 워크벤치에서 사용하는 방식 |
 |---|---|---|
-| [KiCad 10](https://www.kicad.org/) | GPL-3.0-or-later | 사용자가 별도로 설치합니다. CLI는 격리된 설정과 캐시를 사용해 `kicad-cli`와 `pcbnew`가 포함된 KiCad Python을 자식 프로세스로 실행합니다. |
-| [kicad-happy](https://github.com/aklofas/kicad-happy) | MIT | 설치 시 지정된 커밋을 `tools/kicad-happy`에 체크아웃합니다. CLI는 분석 스크립트를 자식 프로세스로 실행합니다. |
+| [KiCad 10](https://www.kicad.org/) | GPL-3.0-or-later | 사용자가 별도로 설치합니다. CLI는 격리된 설정과 캐시를 사용해 `kicad-cli`와 버전이 맞는 `pcbnew` 바인딩을 사용하는 Python을 자식 프로세스로 실행합니다. |
+| [kicad-happy](https://github.com/aklofas/kicad-happy) | MIT | 지정된 커밋의 압축 파일을 SHA-256으로 검증해 `tools/kicad-happy`에 설치하거나 일치하는 기존 설치본을 사용합니다. CLI는 분석 스크립트를 자식 프로세스로 실행합니다. |
 | [Freerouting](https://github.com/freerouting/freerouting) | GPL-3.0 | `-WithFreerouting`을 지정하면 JAR을 다운로드하고 SHA-256을 검증합니다. 자동 배선 도구는 별도 JVM에서 실행합니다. |
 | [Eclipse Temurin JRE](https://adoptium.net/) | GPL-2.0 및 Classpath 예외 | `-WithFreerouting`을 지정하면 Freerouting용 휴대용 런타임을 다운로드하고 검증합니다. |
 
@@ -22,8 +22,8 @@
 | Shapely | BSD-3-Clause | 구리 패턴의 형상, 간격, 교차 검사 |
 | pypdf | BSD-3-Clause | PDF 텍스트 추출 |
 | CairoSVG | LGPL-3.0-or-later | 기본 설치에 포함하는 `[render-cairo]`. Windows에서 KiCad가 제공하는 Cairo 라이브러리로 PNG를 생성합니다. |
-| kicad-tools | MIT | 선택 설치 `-WithAnalysis`, `[analysis]`. 로컬 PCB 진단과 단일 넷 배선 실험에 사용합니다. |
-| PyMuPDF | AGPL-3.0 또는 Artifex 상용 라이선스 | 선택 설치 `-WithPyMuPDF`, `[render-pymupdf]`. 예비 PNG 렌더러입니다. |
+| kicad-tools | MIT | 선택 설치 `-WithAnalysis` 또는 `--with-analysis`, `[analysis]`. 로컬 PCB 진단과 단일 넷 배선 실험에 사용합니다. |
+| PyMuPDF | AGPL-3.0 또는 Artifex 상용 라이선스 | 선택 설치 `-WithPyMuPDF` 또는 `--with-pymupdf`, `[render-pymupdf]`. 예비 PNG 렌더러입니다. |
 | pytest, PyYAML | MIT | 개발 도구 `[dev]` |
 | setuptools | MIT | 패키지 빌드 도구 |
 

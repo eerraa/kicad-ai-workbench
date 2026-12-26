@@ -1,7 +1,9 @@
 """Single-source entry skill and repository documentation contract checks (`skills/**` lint)."""
 import re
+import runpy
 import unittest
 from pathlib import Path
+from urllib.parse import unquote
 
 REPO = Path(__file__).resolve().parent.parent
 SKILL_DIR = REPO / "skills" / "kicad-verify-route"
@@ -47,17 +49,21 @@ def _strip_fenced_code(text: str) -> str:
     return "\n".join(out)
 
 
-def _iter_relative_links(md_path: Path) -> list[str]:
+def _local_links(md_path: Path):
     body = _strip_fenced_code(md_path.read_text(encoding="utf-8"))
-    targets: list[str] = []
     for raw in LINK_RE.findall(body):
-        target = raw.strip().split()[0]
-        if not target or target.startswith(("#", "http://", "https://", "mailto:")):
+        target = raw.strip().partition(" ")[0]
+        if target.startswith(("http://", "https://", "mailto:")):
             continue
-        path_part = target.split("#", 1)[0]
-        if path_part:
-            targets.append(path_part)
-    return targets
+        path, _, anchor = target.partition("#")
+        yield unquote(path), unquote(anchor)
+
+
+def _headings(path: Path) -> set[str]:
+    body = _strip_fenced_code(path.read_text(encoding="utf-8"))
+    # Linked sections use plain ATX headings, including Korean text.
+    return {re.sub(r"[^\w -]", "", title.lower()).replace(" ", "-")
+            for title in re.findall(r"^#{1,6}\s+(.+)$", body, re.MULTILINE)}
 
 
 def _parse_frontmatter(text: str) -> dict[str, str]:
@@ -137,7 +143,7 @@ class SkillContractTest(unittest.TestCase):
         self.assertEqual(set(REQUIRED_REFERENCES), present,
                          f"references/ mismatch: missing={set(REQUIRED_REFERENCES) - present}, extra={present - set(REQUIRED_REFERENCES)}")
 
-        linked = set(_iter_relative_links(SKILL_MD))
+        linked = {target for target, _ in _local_links(SKILL_MD)}
         for ref in REQUIRED_REFERENCES:
             self.assertIn(f"references/{ref}", linked, f"SKILL.md must link to references/{ref}")
 
@@ -155,14 +161,12 @@ class SkillContractTest(unittest.TestCase):
                                   f"Windows drive absolute path in {rel}")
                 self.assertIsNone(re.search(r"\\\\[A-Za-z0-9_.-]+\\", text),
                                   f"UNC absolute path in {rel}")
-                for pat in DEAD_PATTERNS:
-                    self.assertIsNone(re.search(pat, text), f"dead command pattern {pat!r} in {rel}")
-                for target in _iter_relative_links(md):
+                for target, _ in _local_links(md):
+                    if not target:
+                        continue
                     resolved = (md.parent / target).resolve()
                     self.assertTrue(resolved.is_relative_to(skill_root),
                                     f"link {target!r} in {rel} escapes skills/kicad-verify-route/")
-                    self.assertTrue(resolved.exists(),
-                                    f"broken relative link {target!r} in {rel} -> {resolved}")
 
     def test_agent_documents_are_english_only(self):
         for md in [REPO / "AGENTS.md", REPO / "docs/workbench-development.md",
@@ -172,11 +176,15 @@ class SkillContractTest(unittest.TestCase):
                 self.assertFalse(md.with_suffix(".ko.md").exists())
 
     def test_human_docs_link_both_languages(self):
+        def destinations(path):
+            return {re.sub(r"\.ko\.md$", ".md", link) for link, _ in _local_links(path)}
+
         for md in self.human_docs():
             ko = md.with_suffix(".ko.md")
             with self.subTest(file=md.relative_to(REPO)):
-                self.assertIn(ko.name, _iter_relative_links(md))
-                self.assertIn(md.name, _iter_relative_links(ko))
+                self.assertIn((ko.name, ""), list(_local_links(md)))
+                self.assertIn((md.name, ""), list(_local_links(ko)))
+                self.assertEqual(destinations(md), destinations(ko))
 
     @staticmethod
     def human_docs():
@@ -185,23 +193,47 @@ class SkillContractTest(unittest.TestCase):
             "bin/README.md", "profiles/README.md", "datasheets/README.md", "examples/two-resistor/README.md",
             "docs/cli-first-workbench.md", "docs/decisions.md")]
 
-    def test_repo_docs_have_valid_links_and_no_dead_commands(self):
-        repo_root = REPO.resolve()
-        docs = [REPO / "AGENTS.md", REPO / "docs/workbench-development.md"]
+    def test_repo_and_portable_docs_have_valid_links_and_no_dead_commands(self):
+        public_member = runpy.run_path(str(REPO / "package_release.py"))["public_member"]
+        docs = {REPO / "AGENTS.md", *REPO.glob("docs/**/*.md"),
+                *REPO.glob("profiles/*.md"), *SKILL_DIR.rglob("*.md")}
         for english in self.human_docs():
-            docs.extend([english, english.with_suffix(".ko.md")])
-        for md in docs:
+            docs.update((english, english.with_suffix(".ko.md")))
+        links = {md: set() for md in docs}
+        for md in sorted(docs):
             rel = md.relative_to(REPO).as_posix()
             text = md.read_text(encoding="utf-8")
             with self.subTest(file=rel):
+                self.assertTrue(public_member(rel), f"missing from portable release: {rel}")
                 for pat in DEAD_PATTERNS:
                     self.assertIsNone(re.search(pat, text), f"dead command pattern {pat!r} in {rel}")
-                for target in _iter_relative_links(md):
-                    resolved = (md.parent / target).resolve()
-                    self.assertTrue(resolved.is_relative_to(repo_root),
+            for target, anchor in _local_links(md):
+                with self.subTest(file=rel, target=target, anchor=anchor):
+                    resolved = (md.parent / target).resolve() if target else md
+                    self.assertTrue(resolved.is_relative_to(REPO),
                                     f"link {target!r} in {rel} escapes repository")
-                    self.assertTrue(resolved.exists(),
-                                    f"broken relative link {target!r} in {rel} -> {resolved}")
+                    self.assertTrue(resolved.exists(), f"missing in checkout: {resolved}")
+                    name = resolved.relative_to(REPO).as_posix()
+                    self.assertTrue(public_member(name), f"missing from portable release: {name}")
+                    if resolved in docs:
+                        links[md].add(resolved)
+                    if anchor:
+                        self.assertIn(anchor, _headings(resolved))
+
+        pending = [REPO / "README.md", REPO / "AGENTS.md"]
+        while pending:
+            current = pending.pop()
+            pending.extend(links.pop(current, ()))
+        self.assertFalse(links, f"unreachable from README or AGENTS: {list(links)}")
+
+    def test_windows_job_example_uses_the_shipped_launcher(self):
+        for name in ("cli-first-workbench.md", "cli-first-workbench.ko.md"):
+            with self.subTest(file=name):
+                guide = (REPO / "docs" / name).read_text(encoding="utf-8")
+                self.assertNotIn(r".\bin\kai.exe", guide)
+                self.assertIn(r".\kai.ps1", guide)
+                for command in ("validate", "submit"):
+                    self.assertRegex(guide, rf"job {command} --request \$\w+")
 
 
 if __name__ == "__main__":

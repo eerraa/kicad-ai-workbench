@@ -4,9 +4,26 @@
 
 이 예제에서는 A와 GND 사이에 10 kΩ 저항 두 개가 병렬로 연결되어 있습니다. 공칭 합성 저항은 5 kΩ입니다. [검토 예시](review-parts/passives.json)는 이 프로젝트에만 사용합니다.
 
-## 격리된 사본 검사하기
+## Linux에서 화면 없이 검사하기
 
-워크벤치 저장소의 최상위 폴더에서 PowerShell 7을 열고 명령을 하나씩 실행합니다. 모든 단계에서 같은 터미널을 사용합니다. `$run`은 예제용으로 새로 만든 `run`의 경로입니다. 명령이 실패하면 먼저 원인을 확인한 뒤 진행합니다.
+[설치](../../README.ko.md#linux와-windows-포터블-배포판) 후 워크벤치 최상위 폴더에서 다음 명령을 실행해 공개 예제의 새 run을 만듭니다. run 경로를 표시하고 검사 중 실패가 발생하면 그 단계에서 멈춥니다.
+
+```sh
+run=$(./bin/kai start "$PWD/examples/two-resistor/two_resistor.kicad_pro" --new --name demo |
+    python3 -c 'import json, sys; print(json.load(sys.stdin)["run"])') &&
+printf '%s\n' "$run" &&
+./bin/kai verify-source "$run" &&
+./bin/kai erc "$run" &&
+./bin/kai netlist "$run" &&
+./bin/kai drc "$run" &&
+./bin/kai status "$run" --next
+```
+
+해당 run에 저장된 결과를 확인합니다. Linux 예제는 여기서 끝나며 run을 열어 둡니다. 이후 절은 별도 Windows run을 사용합니다.
+
+## Windows에서 사본 검사와 검토하기
+
+워크벤치 최상위 폴더에서 PowerShell 7을 열고 명령을 하나씩 실행합니다. 모든 단계에서 같은 터미널을 사용합니다. `$run`은 예제용으로 새로 만든 `run`의 경로입니다. 명령이 실패하면 먼저 원인을 확인한 뒤 진행합니다.
 
 ```powershell
 $demo = .\kai.ps1 start examples/two-resistor/two_resistor.kicad_pro --new --name demo | ConvertFrom-Json
@@ -29,7 +46,7 @@ Copy-Item -LiteralPath examples/two-resistor/review-parts/passives.json -Destina
 .\kai.ps1 review-merge $run
 ```
 
-## 릴리즈 절차 확인하기
+## 릴리스 절차 확인하기
 
 검사 결과를 검토하고 병합이 완료됐는지 확인한 뒤에만 예제의 회로도 승인을 기록합니다. 내보내기 전에 최종 판정과 보고서를 확인합니다.
 

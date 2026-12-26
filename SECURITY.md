@@ -11,7 +11,7 @@ The workbench limits accidental changes. A process running under your account wi
 ## Approval and publication
 
 - Require human confirmation in the host for final decisions and changes to work, source or host settings. Cover every shell and entry point, including `kai`, `kai.exe`, `kai.ps1` and `python -m kai`. Use a separate OS account or host permission rules for enforcement.
-- For unattended review, set `KAI_PLAN_ONLY=1` or use `kai --plan-only`. This blocks acceptance, closing, optimization, rollback, bench preparation, applying edits, gate PASS, recording decisions on findings, rule refresh, integration changes and source publication. Dry-run publication remains available. Other commands can create run data.
+- For unattended review, set `KAI_PLAN_ONLY=1` or use `kai --plan-only`. This blocks acceptance, closing, optimization, rollback, bench preparation, applying edits, gate PASS, recording decisions on findings, rule refresh, integration changes and source publication. On Windows, `source-apply --dry-run` remains available. Linux refuses both publication modes. Other commands can still create run data, including exports. Plan-only mode does not grant permission to run them.
 - Verification and editing use isolated copies. The original snapshot is read-only. [Source publication](skills/kicad-verify-route/references/source-apply.md) checks KiCad locks, pins directory handles, verifies backups and binds `--plan` to a specific dry run. Approval text and reasons provide an audit trail. They cannot authenticate the person who supplied them.
 
 ## Local data and network access

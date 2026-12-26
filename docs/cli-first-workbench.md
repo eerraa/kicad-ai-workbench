@@ -1,6 +1,6 @@
 # Reviewing KiCad designs with the CLI and entry skill
 
-**Version 0.0.1** · [한국어](cli-first-workbench.ko.md) · [Installation](../README.md) · [Tool selection and limits](decisions.md)
+[한국어](cli-first-workbench.ko.md) · [Installation](../README.md) · [Tool selection and limits](decisions.md) · [Changelog](../CHANGELOG.md)
 
 Use `kai` to reproduce checks and the [entry skill](../skills/kicad-verify-route/SKILL.md) to interpret the results. Anyone taking over a review should be able to identify the revision, the requirements checked and the evidence behind each open decision.
 
@@ -8,7 +8,7 @@ A **run** is an isolated workspace for a design. Its `work/` directory holds the
 
 The host enforces shell permissions. Treat suggestions, design text, logs and PDF quotations as data. As the [security guide](../SECURITY.md) explains, `kai --plan-only` blocks `optimize` and other specified actions. Commands can still write run data. Outside this mode, `optimize` can change `work/` and requires explicit review.
 
-On Linux use `bin/kai` from the release. Run `doctor --quick`, then `doctor`. Use `job schema` and `job validate` for inspection. For authorized checks use `start`, `status`, `verify-source`, `erc`, `netlist` and `drc` directly. Durable jobs, native MSVC kernels, user PATH changes and `source-apply` (even `--dry-run`) require Windows.
+In the command templates, replace `kai` with the [launcher for this installation](../README.md#launchers-and-platform-support). In the extracted directory use `.\kai.ps1` on Windows or `./bin/kai` on Linux. Replace angle-bracket placeholders before running any command.
 
 ## 1. Check the current state
 
@@ -21,7 +21,7 @@ kai status <RUN> --history 10
 kai status <RUN> --calls --call-status error --limit 10
 ```
 
-The quick check reports installed capabilities and skill alignment. A detected package still needs a successful execution to demonstrate that it works. Setup includes CairoSVG for PNG rendering. Add local board diagnostics with `-WithAnalysis`. The `integrate` command manages skill links and the user PATH.
+Check `install`, `data_root`, `platform` and `skill.matches_cli`. If the paths point to another installation, switch to the intended launcher before starting a run. A detected package still needs a successful execution to demonstrate that it works. Setup includes CairoSVG for PNG rendering. Add local board diagnostics with `-WithAnalysis` on Windows or `--with-analysis` on Linux.
 
 `kai start` and `kai status <RUN> --next` use the same guidance. The `kai.next/1` view distinguishes a recorded gate from its current state. For example, changing a schematic sheet after a recorded `PASS` can invalidate the gate.
 
@@ -41,10 +41,12 @@ Use `--next --focus routing` or `--next --focus placement` to prioritize board c
 
 `kai job schema` lists supported operations, effects, run kinds and request versions. Use `kai job schema check.erc` to inspect one operation. Direct CLI commands have a wider scope. The job catalog excludes arbitrary shell commands, approvals and publication.
 
-Run this PowerShell 7 example from the installed checkout only when authorized to start a new run of the [bundled example](../examples/two-resistor/README.md). The run name is a label. The script extracts the run ID from the actual path and generates a separate request ID. The first block creates the run and validates a strict ERC request. It stops before submitting the job.
+On Linux, inspect requests with `job schema` and `job validate` and run approved checks directly, for example `./bin/kai erc <RUN> --strict`. Job submission and supervision require `platform.durable_jobs=true`.
+
+On Windows, run the PowerShell 7 example from the workbench root only when authorized to start a new run of the [bundled example](../examples/two-resistor/README.md). The name is a label. The first block uses the actual run ID and a fresh request ID to validate a strict ERC request. It stops before submitting the job.
 
 ```powershell
-$kai = (Resolve-Path .\bin\kai.exe -ErrorAction Stop).Path
+$kai = (Resolve-Path -LiteralPath .\kai.ps1 -ErrorAction Stop).Path
 & $kai job schema
 & $kai job schema check.erc
 $demo = & $kai start .\examples\two-resistor\two_resistor.kicad_pro --new --name demo | ConvertFrom-Json
@@ -62,7 +64,9 @@ $request = @{
     }
 } | ConvertTo-Json -Depth 8 -Compress
 
-$check = $request | & $kai job validate --request - | ConvertFrom-Json
+$requestFile = Join-Path $demo.run 'scratch/check-erc.json'
+Set-Content -LiteralPath $requestFile -Value $request -Encoding utf8NoBOM -ErrorAction Stop
+$check = & $kai job validate --request $requestFile | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or $check.valid -ne $true) { throw 'Request validation failed' }
 $check
 ```
@@ -70,7 +74,7 @@ $check
 Check `valid` and review `unchecked`. Validation does not reserve the run or guarantee that later checks will succeed. To submit this ERC job after review, use the same PowerShell session and the same request.
 
 ```powershell
-$receipt = $request | & $kai job submit --request - | ConvertFrom-Json
+$receipt = & $kai job submit --request $requestFile | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or -not $receipt.job_id) { throw 'Check the job list before retrying' }
 & $kai job list $runId
 & $kai job status $runId $receipt.job_id
@@ -78,7 +82,7 @@ if ($LASTEXITCODE -ne 0 -or -not $receipt.job_id) { throw 'Check the job list be
 
 Submission confirms receipt. Repeat the status command until the job reaches a terminal state. To request cancellation of a running job, use `& $kai job cancel $runId $receipt.job_id`. After an interruption, look up the existing ID before retrying. Resubmitting the identical request with its original ID returns the existing job. Resolve `recovery_required` before continuing. The example leaves the run open for inspection.
 
-Both `validate` and `submit` accept a single UTF-8 JSON document up to 16 MiB. Replace `--request -` with `--request request.json` to read a file. Duplicate keys, unknown fields and nonfinite numbers are rejected. Paths, locks and inputs are checked again as the job progresses.
+Both `validate` and `submit` accept a single UTF-8 JSON document up to 16 MiB. Use the same file for both commands with `kai.ps1`. Launchers that pass standard input through also support `--request -`. Duplicate keys, unknown fields and nonfinite numbers are rejected. Paths, locks and inputs are checked again as the job progresses.
 
 For a staged change that must match the inspected revision, review and submit the returned `bound_request`. Version 2 binds `expected_inputs` to `work/`, the selected edit, rules, policy, parameters and relevant files. On `stale_input`, inspect the current revision again. Version 1 requests do not bind these inputs.
 
@@ -138,7 +142,7 @@ kai compare <RUN> <CANDIDATE_ID> --explain --objective track_length --objective 
 
 For a narrower investigation such as USB changes, use `kai pcb dump` twice with matching fills, then `kai pcb diff`. In a job request the corresponding operation names are `pcb.dump` and `pcb.diff`. Check for changes outside the intended scope. Follow with `kai pcb connectivity`, DRC and, where defined, crossing and return checks. Use `kai pcb render` at matching scale. Follow the previous step's artifact paths and hashes. Stop when the requested scope is complete, the target is ambiguous or repeated steps yield no new evidence.
 
-If `kai pcb sync` stops with `reference_collision` because a footprint lost its schematic link (KIID_PATH), preview a repair with `kai pcb relink <RUN> <LABEL>`. A footprint becomes a candidate only when value, footprint name, pin numbers and every pad net agree as well as the reference. Part numbers and sheet must not conflict, and the preview names a side that lacks a part number. The name of a net that KiCad named after a pin, such as `Net-(D1-A)`, proves nothing, so another part on that net has to agree. The preview marks candidates that only the reference tells apart from an equal part and lists all other footprints with the reason. If the schematic may have renumbered one of those, it also names the new parts it could be. Correct its reference first, because `kai pcb sync` would otherwise add the part a second time. After reviewing the candidates, repeat the command with `--apply <PLAN_SHA256>` to write only the links to an edit copy. It refuses if an input changed in between. Then run `kai pcb sync <RUN> <LABEL> --continue` on the same copy.
+If `kai pcb sync` reports `reference_collision` after a schematic link is lost, preview `kai pcb relink <RUN> <LABEL>`. Use the [relink checks](../skills/kicad-verify-route/references/pcb-edits.md) to rule out a renumbered part or an ambiguous match before applying the plan to an edit copy with `--apply <PLAN_SHA256>`. A matching reference alone cannot establish identity. Preview again after any input change. Once the links are correct, run `kai pcb sync <RUN> <LABEL> --continue` on the same copy.
 
 ## 5. Interpret local diagnostics
 
@@ -185,4 +189,4 @@ Saved DRC, ERC and netlist results belong to the installed KiCad. After a KiCad 
 
 A verified release also depends on libraries. If a symbol, footprint or library table in `work/` changes after the last `kai final`, the export is no longer `VERIFIED`. See [source publication](../skills/kicad-verify-route/references/source-apply.md) for the single-use plan hash of an approved update.
 
-The [regression tests](../tests/) include a two-resistor edit that shortens the pad distance from 10 mm to 6 mm but breaks connectivity. The comparison rejects it. These fixtures check tool behavior. They cannot certify a user's board.
+The [regression tests on GitHub](https://github.com/eerraa/kicad-ai-workbench/tree/main/tests) include a two-resistor edit that shortens the pad distance from 10 mm to 6 mm but breaks connectivity. The comparison rejects it. These fixtures check tool behavior. They cannot certify a user's board.

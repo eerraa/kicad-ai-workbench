@@ -1,4 +1,4 @@
-# Third-party notices for KiCad AI Workbench 0.0.1
+# Third-party notices for KiCad AI Workbench
 
 **English** · [한국어](THIRD_PARTY_NOTICES.ko.md) · [Installation](README.md)
 
@@ -8,8 +8,8 @@ The workbench source is licensed under the [Apache License 2.0](LICENSE). Third-
 
 | Component | License | How the workbench uses it |
 |---|---|---|
-| [KiCad 10](https://www.kicad.org/) | GPL-3.0-or-later | Installed separately. The CLI runs `kicad-cli` and KiCad’s Python with `pcbnew` in child processes with isolated settings and caches. |
-| [kicad-happy](https://github.com/aklofas/kicad-happy) | MIT | Setup checks out a pinned commit under `tools/kicad-happy`. The CLI runs analysis scripts as child processes. |
+| [KiCad 10](https://www.kicad.org/) | GPL-3.0-or-later | Installed separately. The CLI runs `kicad-cli` and a Python interpreter with matching `pcbnew` bindings in child processes with isolated settings and caches. |
+| [kicad-happy](https://github.com/aklofas/kicad-happy) | MIT | Setup verifies a pinned archive by SHA-256 and installs it under `tools/kicad-happy` or reuses a matching installation. The CLI runs analysis scripts as child processes. |
 | [Freerouting](https://github.com/freerouting/freerouting) | GPL-3.0 | `-WithFreerouting` downloads the JAR and verifies its SHA-256. The router runs in a separate JVM. |
 | [Eclipse Temurin JRE](https://adoptium.net/) | GPL-2.0 with Classpath Exception | `-WithFreerouting` downloads and verifies the portable runtime for Freerouting. |
 
@@ -22,8 +22,8 @@ The workbench source is licensed under the [Apache License 2.0](LICENSE). Third-
 | Shapely | BSD-3-Clause | Copper geometry, clearance, and crossing checks |
 | pypdf | BSD-3-Clause | PDF text extraction |
 | CairoSVG | LGPL-3.0-or-later | Default setup, `[render-cairo]`. Renders PNGs using the Cairo library supplied with KiCad on Windows. |
-| kicad-tools | MIT | Optional `-WithAnalysis`, `[analysis]`. Local PCB diagnostics and single-net experiments. |
-| PyMuPDF | AGPL-3.0 or Artifex commercial license | Optional `-WithPyMuPDF`, `[render-pymupdf]`. Fallback PNG renderer. |
+| kicad-tools | MIT | Optional `-WithAnalysis` or `--with-analysis`, `[analysis]`. Local PCB diagnostics and single-net experiments. |
+| PyMuPDF | AGPL-3.0 or Artifex commercial license | Optional `-WithPyMuPDF` or `--with-pymupdf`, `[render-pymupdf]`. Fallback PNG renderer. |
 | pytest, PyYAML | MIT | Development tools, `[dev]` |
 | setuptools | MIT | Package build backend |
 
