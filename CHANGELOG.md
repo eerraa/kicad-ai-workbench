@@ -2,12 +2,12 @@
 
 **English** · [한국어](CHANGELOG.ko.md)
 
-## Unreleased
+## 0.0.2 · 2026-12-26
 
 **New**
 
 - Check KiCad 10.0.x projects headlessly on Linux. Windows and Linux releases keep runs, archives and private files beside the launcher tree. Rerun setup after moving a release.
-
+- Choose the [launcher for your platform](README.md#launchers-and-platform-support) and try the [bundled example](examples/two-resistor/README.md). Windows supports durable jobs, native kernels and source publication. Linux supports job inspection and direct checks.
 - See saved evidence for one or more boards with `kai evidence`, check analyzer findings against exact geometry with `kai advisory`, and record the owner's decision on one finding with `kai disposition` as `retained`, `explained` or `to-measure`. `kai evidence --since` compares the strict DRC of two runs. `kai drc --strict` shows violations hidden by ignored checks. Its result on the unmodified copy is kept as a baseline for later runs.
 - Measure routed length with `kai pcb path`, reference-layer coverage with `kai pcb coverage`, and declared plugs, probes, heights, power loops and exposed-pad paste with `kai pcb assembly`. `kai pcb assign` estimates pin and LED orders without changing any file, and `kai pcb assign-check` compares an edited schematic with the chosen candidate.
 - Browse a board with its open findings and missing 3D models offline with `kai review gallery`, and link several boards with `kai review gallery-index`.
@@ -20,6 +20,8 @@
 
 **Changed**
 
+- Fixed links in extracted guides and the Windows job example. Documentation checks cover release contents, section links, translated destinations and navigation from the main entry points.
+- Clarified which operations `--plan-only` blocks and which objects `kai bench-prep` removes. The commands and approval requirements are unchanged.
 - Relaxed rule areas, new or changed cuts in pad lands and changed violations under an existing DRC exclusion are listed by name. Routed candidates and strict edits with such a change are refused. A non-strict manual edit needs approval of each item.
 - `kai compare` marks each stored candidate result as current, historical, stale or unknown. It measures copies with other project files without ranking them and names changed settings, components and connections.
 - Failed scratch builds report the conflicting items with pictures. Scope and diff results separate a pure move from other changes.
