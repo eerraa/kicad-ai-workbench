@@ -65,7 +65,12 @@ class BootstrapTests(unittest.TestCase):
             setup.check_kicad(self.root, "system-python", self.root)
             self.assertEqual(probe.call_args.args[0][0], "system-python")
             self.assertIn("import pcbnew", probe.call_args.args[0][-1])
-            self.assertTrue(Path(probe.call_args.kwargs["env"]["KICAD_CONFIG_HOME"]).is_relative_to(self.root))
+            config = Path(probe.call_args.kwargs["env"]["KICAD_CONFIG_HOME"])
+            cwd = Path(probe.call_args.kwargs["cwd"])
+            self.assertEqual(cwd.parent, self.root)
+            if config.is_relative_to("/proc/self/cwd"):
+                config = cwd / config.relative_to("/proc/self/cwd")
+            self.assertEqual(config, cwd / "config")
 
     def test_pinned_archive_hash_and_commit_before_install(self):
         pin = json.loads((REPO / "tools/lock.json").read_bytes())["kicad_happy"]

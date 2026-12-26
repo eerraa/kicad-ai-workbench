@@ -1,7 +1,9 @@
 """Storage for extracted releases. All decisions start at the loaded package, never cwd."""
 from __future__ import annotations
 
+import contextlib
 import os
+import sys
 import tempfile
 from pathlib import Path
 
@@ -111,3 +113,34 @@ def pin_environment(env: dict, root: Path, tmp: Path, *, worker: bool = False) -
                    XDG_CACHE_HOME=str(tmp / "cache"), XDG_CONFIG_HOME=str(tmp / "config"),
                    XDG_DATA_HOME=str(tmp / "data"), XDG_STATE_HOME=str(tmp / "state"),
                    APPDATA=str(tmp / "appdata"), LOCALAPPDATA=str(tmp / "local"))
+
+
+@contextlib.contextmanager
+def kicad_environment(env):
+    """Keep non-ASCII Linux paths usable even during KiCad's pre-locale startup.
+
+    KiCad 10.0 can read non-ASCII environment paths as empty and create kicad/
+    in the caller's directory. Refer to already verified directories through the
+    supervisor's open handles until its entire supervised command has finished.
+    No inherited descriptors, filesystem aliases or fallback directories.
+    """
+    if sys.platform != "linux":
+        yield env
+        return
+    child = env.copy()
+    with contextlib.ExitStack() as stack:
+        for key in ("KICAD_CONFIG_HOME", "KICAD_CACHE_HOME", "TMPDIR"):
+            directory = Path(env[key])
+            if str(directory).isascii():
+                continue
+            fd = os.open(directory, os.O_DIRECTORY | os.O_NOFOLLOW | os.O_PATH)
+            stack.callback(os.close, fd)
+            alias = Path(f"/proc/{os.getpid()}/fd/{fd}")
+            if not alias.samefile(directory):
+                raise OSError(f"cannot pin KiCad directory: {directory}")
+            for name in (key, "TMP", "TEMP", "XDG_CONFIG_HOME", "XDG_CACHE_HOME",
+                         "XDG_DATA_HOME", "XDG_STATE_HOME", "APPDATA", "LOCALAPPDATA"):
+                path = Path(env[name]) if name in env else None
+                if path is not None and path.is_relative_to(directory):
+                    child[name] = str(alias / path.relative_to(directory))
+        yield child

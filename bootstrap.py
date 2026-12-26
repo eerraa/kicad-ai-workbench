@@ -57,11 +57,21 @@ def check_kicad(folder, python, scratch):
     with tempfile.TemporaryDirectory(dir=scratch) as temp:
         env = dict(os.environ, TMPDIR=temp, TEMP=temp, TMP=temp,
                    KICAD_CONFIG_HOME=str(Path(temp) / "config"), KICAD_CACHE_HOME=str(Path(temp) / "cache"),
-                   XDG_CONFIG_HOME=temp, XDG_CACHE_HOME=temp, WXSUPPRESS_SIZER_FLAGS_CHECK="1")
+                   XDG_CONFIG_HOME=temp, XDG_CACHE_HOME=temp, XDG_DATA_HOME=temp, XDG_STATE_HOME=temp,
+                   WXSUPPRESS_SIZER_FLAGS_CHECK="1")
 
         def probe(command, name):
             try:
-                result = subprocess.run(command, env=env, cwd=temp, timeout=30, capture_output=True,
+                # The probe runs inside the private scratch directory. Before locale
+                # initialization KiCad can otherwise discard non-ASCII paths.
+                child = env
+                if sys.platform == "linux" and not temp.isascii():
+                    child = dict(env, KICAD_CONFIG_HOME="/proc/self/cwd/config",
+                                 KICAD_CACHE_HOME="/proc/self/cwd/cache")
+                    for key in ("TMPDIR", "TEMP", "TMP", "XDG_CONFIG_HOME", "XDG_CACHE_HOME",
+                                "XDG_DATA_HOME", "XDG_STATE_HOME"):
+                        child[key] = "/proc/self/cwd"
+                result = subprocess.run(command, env=child, cwd=temp, timeout=30, capture_output=True,
                                         text=True, encoding="utf-8", errors="replace", check=True)
             except (OSError, subprocess.SubprocessError) as exc:
                 raise ValueError(f"Cannot run {name} via {command[0]}: {exc} {getattr(exc, 'stderr', '')}") from exc

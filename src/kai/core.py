@@ -895,10 +895,14 @@ def run_cmd(cmd: list, *, cwd: Path | None = None, timeout: float | None = None,
         # HotSpot on Linux uses /tmp/hsperfdata_* regardless of TMPDIR.
         cmd = [cmd[0], "-XX:-UsePerfData", f"-Djava.io.tmpdir={temp_dir()}", *cmd[1:]]
     try:
-        res = run_supervised(
-            [str(c) for c in cmd], cwd=cwd, env=tool_env(env),
-            timeout=effective_timeout, cancel_check=cancel_check, temp_dir=capture_dir,
-        )
+        child_env = tool_env(env)
+        kicad_child = PORTABLE and cmd and Path(cmd[0]) in (KICAD_CLI, KICAD_PY)
+        context = portable.kicad_environment(child_env) if kicad_child else contextlib.nullcontext(child_env)
+        with context as pinned:
+            res = run_supervised(
+                [str(c) for c in cmd], cwd=cwd, env=pinned,
+                timeout=effective_timeout, cancel_check=cancel_check, temp_dir=capture_dir,
+            )
         if res.cancelled:
             rc, out, err = 130, res.stdout, res.stderr + b"\n[kai] CANCELLED"
         elif res.timed_out:

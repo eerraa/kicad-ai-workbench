@@ -186,3 +186,19 @@ with patch.object(portable.tempfile, "NamedTemporaryFile", side_effect=Permissio
         self.assertTrue(old.is_dir())
         self.assertFalse((self.release / ".kai-state").exists())
         self.assertEqual(list(self.outside.iterdir()), [])
+
+    @unittest.skipUnless(sys.platform == "linux", "Linux KiCad locale handling")
+    def test_linux_config_paths_stay_inside_non_ascii_release(self):
+        self.execute("""
+from kai import core, portable
+from pathlib import Path
+import os
+portable.prepare(core.PORTABLE)
+env = core.tool_env()
+with portable.kicad_environment(env) as child:
+    for key in ("KICAD_CONFIG_HOME", "KICAD_CACHE_HOME", "TMPDIR", "XDG_DATA_HOME"):
+        assert child[key].isascii()
+        assert Path(child[key]).resolve() == Path(env[key]), key
+    config = child["KICAD_CONFIG_HOME"]
+assert not os.path.exists(config)
+""")
