@@ -16,7 +16,7 @@ On Linux, check `linux_baseline_commands` and run `kai doctor` to verify KiCad C
 ## Authority
 
 - Keep experiments in the run. Preserve `original/`, source and recorded evidence. Never resume a paused run or begin design work on the strength of a software request.
-- Require explicit user authority for changes to `work/` (including auto-adoption by `optimize`, `rollback` and rule refresh), critical-net exceptions, gate PASS, export and close. Honor authorization already given for the exact scope and respect host controls. `bench-prep` strips work copper and requires an explicit benchmark request.
+- Require explicit user authority for changes to `work/` (including auto-adoption by `optimize`, `rollback` and rule refresh), critical-net exceptions, gate PASS, export and close. Honor authorization already given for the exact scope and respect host controls. `kai bench-prep` removes all tracks and vias from the work PCB, keeping zones and footprints. It requires an explicit benchmark request.
 - Only `kai source-apply` can update originals. Confirm exact scope and verify the dry-run hash. Reasons and approval strings record decisions.
 - Keep private designs local unless the user explicitly approves transfer. Requested public manufacturer datasheet downloads may use `kai datasheets`.
 - Never weaken rules, add exclusions to pass or substitute diagnostics for acceptance checks. Mark unsupported conclusions `UNVERIFIABLE`. Without a valid hash-bound schematic PASS, label PCB results `UNVERIFIED EXPERIMENT`.

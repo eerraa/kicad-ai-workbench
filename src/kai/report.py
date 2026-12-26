@@ -37,7 +37,7 @@ from .export import GATE_EVIDENCE_FILES, LEGACY_UNBOUND, gate_binding, gate_inte
 # --------------------------------------------------------------------------
 
 def cmd_bench_prep(a) -> int:
-    """Benchmark-only: remove all copper from the work PCB of a run (never for real designs)."""
+    """Remove tracks and vias from a benchmark run's work PCB."""
     run = Run.resolve(a.run)
     if not a.i_understand_this_is_a_benchmark:
         die("bench-prep deletes all tracks; pass --i-understand-this-is-a-benchmark")

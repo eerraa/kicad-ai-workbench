@@ -1,4 +1,4 @@
-"""CLI smoke tests: every subcommand's --help through kailib.cli.main and the scripts/kai.py entry point."""
+"""CLI smoke tests for kai.cli.main, its subcommands and the Windows launcher."""
 import io
 import re
 import subprocess
@@ -29,6 +29,16 @@ def run_main(argv):
 
 
 class CliHelpTest(unittest.TestCase):
+    def test_help_describes_benchmark_scope_and_plan_only_limits(self):
+        code, text = run_main(["--help"])
+        self.assertEqual(code, 0)
+        help_text = " ".join(text.split())
+        self.assertIn("tracks and vias", help_text)
+        self.assertNotIn("strip all copper", help_text)
+        limits = help_text.rsplit("--plan-only ", 1)[-1]
+        self.assertIn("rules refresh", limits)
+        self.assertIn("integrate install", limits)
+
     def test_top_level_help_lists_every_command(self):
         code, text = run_main(["--help"])
         self.assertEqual(code, 0)

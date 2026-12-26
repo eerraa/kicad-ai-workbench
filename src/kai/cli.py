@@ -1,9 +1,10 @@
 """kai - KiCad schematic verification and routing workbench.
 
 Deterministic steps (copying, ERC, netlist, DRC, routing, metrics, integrity
-checks, snapshots and rollback) live here so AI agents spend their effort on
-interpretation. Every command works on a run directory; the user's original
-project is copied by `init`; only `source-apply <run> FILE ... --approval TEXT [--dry-run]` writes originals.
+checks, snapshots and rollback) operate on isolated design copies. Use `doctor --quick`
+to check the installation, data paths and platform capabilities before starting.
+Only `source-apply` writes back to originals. On Windows, preview the approved scope
+with `--dry-run` and supply the reviewed hash with `--plan SHA256`. Linux refuses both.
 
     kai start <project.kicad_pro | library> [--name N] [--profile P] [--new] [--with-3d]   # resume or create a run
     kai start <source> --new --successor-of RUN --reason TEXT   # fresh run after a recorded shared publication
@@ -45,7 +46,7 @@ Commands that take a run hold <run>/.kai-lock while they run. Use --wait-lock SE
 subcommand for bounded contention waiting; the default refuses a known live holder immediately
 (read-only `status`, `evidence` and `list` never wait).
 """
-# The docstring above is the --help text; command implementations live in the sibling kailib modules.
+# The docstring above is the --help text.
 from __future__ import annotations
 
 import argparse
@@ -164,7 +165,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json", dest="machine", action="store_true",
                    help="before the command: print exactly one kai.cli-result/1 JSON envelope on stdout (same exit code)")
     p.add_argument("--plan-only", action="store_true",
-                   help="block mutating/finalizing commands (accept, optimize, rollback, close, disposition except a --batch preview, edit --apply, gate PASS, source-apply without --dry-run)")
+                   help="block accept, optimize, rollback, close, bench-prep, disposition except a --batch preview, "
+                        "edit --apply, gate PASS, rules refresh, integrate install/uninstall and source-apply without "
+                        "--dry-run. Other commands can still write run data.")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     with3d = ("library runs: also copy 3D model files (.step/.wrl/...); by default they stay in the source "
@@ -289,7 +292,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--overwrite", action="store_true")
     s.set_defaults(fn=cmd_classify)
 
-    s = sub.add_parser("bench-prep", help="benchmark only: strip all copper from a run's work PCB")
+    s = sub.add_parser("bench-prep", help="benchmark only: remove all tracks and vias from the work PCB",
+                       description="Benchmark only. Remove all tracks and vias from the work PCB. "
+                                   "Zones and footprints remain. Requires an explicit benchmark request.")
     s.add_argument("run")
     s.add_argument("--i-understand-this-is-a-benchmark", action="store_true")
     s.set_defaults(fn=cmd_bench_prep)
