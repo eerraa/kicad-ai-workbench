@@ -1,5 +1,7 @@
 # Supervised jobs
 
+Check `platform.durable_jobs` in `kai doctor --quick`. When false, only `kai job schema` and `kai job validate` are available in this command group. On Linux use direct commands such as `kai status <run>` or `kai erc <run>` for authorized checks. Validation never starts a worker.
+
 Read `kai job schema` for available operations and effects, then the operation-specific schema and example. Jobs use closed schemas for run creation and status, ERC/DRC/netlist/library checks, PCB diagnostics and staged copy operations. They accept no arbitrary commands, Python or working directory. Use only options in the schema. Direct CLI approval steps such as adopting edits, publishing source, changing rules, closing or releasing manufacturing outputs remain separate. Approval text alone establishes no authority.
 
 ```powershell

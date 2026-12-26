@@ -156,4 +156,6 @@ Report `kai_only` too: overlaps found on the whole board that the analyzer did n
 
 ## Native kernels
 
-Check `kai doctor --quick` for verified MSVC x64 registrations in `paths.native_kernels`. For an authorized installation, `setup.ps1 -WithNative` builds both kernels. Alternatively use the reported `install.python` with `-I -X utf8 -m kai.pcb_native.build --operation geodesic --register` and repeat for route. Never edit registrations manually. Grid routing and policy return checks require the corresponding registered kernels. Standalone geodesic queries default to Python.
+Check `platform.native_kernels` in `kai doctor --quick` for host support. `paths.native_kernels` only locates the registry file. On Windows run `kai doctor` and check `optional.native_route` for grid routing and `optional.native_geodesic` for policy return checks. Each required kernel must report `registered`. Standalone geodesic queries default to Python. Linux supports that backend only.
+
+For an authorized Windows installation, `setup.ps1 -WithNative` builds both MSVC x64 kernels. Alternatively use the reported `install.python` with `-I -X utf8 -m kai.pcb_native.build --operation geodesic --register` and repeat for route. Never edit registrations manually.

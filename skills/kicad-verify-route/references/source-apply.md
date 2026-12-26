@@ -1,6 +1,6 @@
 # Explicit source publication
 
-Follow [the entry skill](../SKILL.md) for scope and host permissions.
+Follow [the entry skill](../SKILL.md) for scope and host permissions. Check `platform.source_apply` in `kai doctor --quick`. When false, stop before planning or publishing. Even `--dry-run` requires Windows. Use `kai verify-source <run>` for a source drift check only.
 
 ## Scope of approval
 

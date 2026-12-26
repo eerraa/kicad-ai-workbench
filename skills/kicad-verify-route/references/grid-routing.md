@@ -1,6 +1,6 @@
 # Grid routing and sensitive-net policy
 
-Check [critical nets, board selection and adoption](pcb-layout.md#critical-nets-stage-10) before routing.
+Check [critical nets, board selection and adoption](pcb-layout.md#critical-nets-stage-10) and [native kernel availability](pcb-tools.md#native-kernels) before routing. The grid engine requires the Windows route kernel. On Linux, report that grid routing is unavailable.
 
 Use the grid engine for bounded routing such as fine-pitch fanout or rerouting a blocked section. Supply one of these inputs inside the run under the [PCB path rules](pcb-tools.md#common-rules).
 
