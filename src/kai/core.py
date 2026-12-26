@@ -193,14 +193,18 @@ def native_kernel(operation: str) -> dict:
     from kai.pcb_native.build import OPERATIONS
     from .pcb_geodesic import BackendError
     from .pcb_native import BuildRecord
-    if os.name != "nt":
-        raise NativeKernelError("native kernels require Windows MSVC x64")
     folder = NATIVE_KERNELS.parent
     how = (f"build it with `{VENV_PY} -m kai.pcb_native.build --operation {operation} "
            f"--register` (MSVC x64 Build Tools; `setup.ps1 -WithNative` runs it too), which builds a verified "
            f"kernel and registers it in {NATIVE_KERNELS}; do not edit that file by hand")
     if operation not in OPERATIONS:
         raise NativeKernelError(f"unknown native operation {operation!r}; expected one of {sorted(OPERATIONS)}")
+    if os.name != "nt":
+        raise NativeKernelError(
+            f"native {operation} requires Windows MSVC x64. In the Windows workbench venv, "
+            f"build it with `python -m kai.pcb_native.build --operation {operation} --register` "
+            "or run `setup.ps1 -WithNative`."
+        )
     try:
         with open(NATIVE_KERNELS, encoding="utf-8") as fh:
             registry = json.load(fh)

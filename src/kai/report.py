@@ -753,6 +753,9 @@ def cmd_doctor(a) -> int:
         "pdfshim_native_exe": pdfshim_native_exe,
         "skill": skill_st,
         "capabilities": _capabilities(),
+        "platform": {"system": sys.platform, "durable_jobs": os.name == "nt",
+                     "source_apply": os.name == "nt", "native_kernels": os.name == "nt",
+                     "user_path": os.name == "nt" and not core.PORTABLE},
     }
 
     warnings: list[str] = []

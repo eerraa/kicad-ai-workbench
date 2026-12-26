@@ -101,6 +101,12 @@ class LinuxCommands(unittest.TestCase):
                 build.ensure("route")
             self.assertFalse(output.exists())
 
+    def test_doctor_reports_unavailable_windows_features(self):
+        data = invoke("doctor", "--quick")["data"]
+        self.assertEqual(data["platform"], {"system": "linux", "durable_jobs": False,
+                                           "source_apply": False, "native_kernels": False, "user_path": False})
+        self.assertIn("job validate", data["linux_baseline_commands"])
+
     def test_supported_cli_patch_releases(self):
         for version in ("10.0.0", "10.0.9\n", "10.0.10+dfsg-1"):
             self.assertTrue(kicad_10_0(version))

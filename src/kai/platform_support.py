@@ -28,9 +28,11 @@ def require_command(a) -> None:
         core.die(PUBLICATION_REQUIRES_WINDOWS)
     if a.cmd == "integrate" and getattr(a, "target", None) == "path":
         core.die("integrate path requires Windows HKCU user PATH management")
-    if ((a.cmd == "route" and a.engine == "grid")
-            or (a.cmd == "pcb" and a.pcb_cmd == "geodesic" and a.backend == "native")):
-        core.die("the native grid router and native geodesic kernels require Windows MSVC x64")
+    if a.cmd == "route" and a.engine == "grid":
+        hint = ". --no-fanout belongs to --engine freerouting" if a.no_fanout else ""
+        core.die(f"the native grid router requires Windows MSVC x64{hint}")
+    if a.cmd == "pcb" and a.pcb_cmd == "geodesic" and a.backend == "native":
+        core.die("native geodesic kernels require Windows MSVC x64")
 
 
 def kicad_10_0(version: str | None) -> bool:
