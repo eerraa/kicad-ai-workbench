@@ -2,6 +2,14 @@
 
 **English** · [한국어](CHANGELOG.ko.md)
 
+## 0.0.3 · 2026-12-28
+
+**Fixed**
+
+- Cached PDF text now preserves carriage returns and CRLF line endings. Repeated reads match the first extraction in both plain text and `-layout` mode. The first read after upgrading rebuilds the cache for the requested pages.
+- When pypdf reports a missing dependency, the [optional PyMuPDF reader](README.md#reading-datasheet-pdfs) can count pages and extract plain text from PDFs that open without a password and permit copying. It reads the entire requested range and leaves its text out of the pypdf cache. Layout extraction still requires pypdf.
+- `kai doctor --quick` reports the optional reader version. If the reader is missing, the extraction error includes setup instructions.
+
 ## 0.0.2 · 2026-12-26
 
 **New**
