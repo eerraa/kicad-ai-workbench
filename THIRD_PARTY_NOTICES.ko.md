@@ -23,7 +23,7 @@
 | pypdf | BSD-3-Clause | PDF 텍스트 추출 |
 | CairoSVG | LGPL-3.0-or-later | 기본 설치에 포함하는 `[render-cairo]`. Windows에서 KiCad가 제공하는 Cairo 라이브러리로 PNG를 생성합니다. |
 | kicad-tools | MIT | 선택 설치 `-WithAnalysis` 또는 `--with-analysis`, `[analysis]`. 로컬 PCB 진단과 단일 넷 배선 실험에 사용합니다. |
-| PyMuPDF | AGPL-3.0 또는 Artifex 상용 라이선스 | 선택 설치 `-WithPyMuPDF` 또는 `--with-pymupdf`, `[render-pymupdf]`. 예비 PNG 렌더러입니다. |
+| PyMuPDF | AGPL-3.0 또는 Artifex 상용 라이선스 | 선택 설치 `-WithPyMuPDF` 또는 `--with-pymupdf`, `[render-pymupdf]`. PNG 출력, PDF 텍스트 추출과 쪽수 확인에 쓰는 예비 모듈입니다. |
 | pytest, PyYAML | MIT | 개발 도구 `[dev]` |
 | setuptools | MIT | 패키지 빌드 도구 |
 

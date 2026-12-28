@@ -23,7 +23,7 @@ The workbench source is licensed under the [Apache License 2.0](LICENSE). Third-
 | pypdf | BSD-3-Clause | PDF text extraction |
 | CairoSVG | LGPL-3.0-or-later | Default setup, `[render-cairo]`. Renders PNGs using the Cairo library supplied with KiCad on Windows. |
 | kicad-tools | MIT | Optional `-WithAnalysis` or `--with-analysis`, `[analysis]`. Local PCB diagnostics and single-net experiments. |
-| PyMuPDF | AGPL-3.0 or Artifex commercial license | Optional `-WithPyMuPDF` or `--with-pymupdf`, `[render-pymupdf]`. Fallback PNG renderer. |
+| PyMuPDF | AGPL-3.0 or Artifex commercial license | Optional `-WithPyMuPDF` or `--with-pymupdf`, `[render-pymupdf]`. Fallback for PNG rendering, PDF text extraction and page counts. |
 | pytest, PyYAML | MIT | Development tools, `[dev]` |
 | setuptools | MIT | Package build backend |
 

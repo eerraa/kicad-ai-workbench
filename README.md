@@ -35,7 +35,7 @@ sh setup.sh
 ./bin/kai doctor
 ```
 
-Use `--kicad-bin DIR` and `--kicad-python FILE` for custom paths, or set `KAI_KICAD_BIN` and `KAI_KICAD_PYTHON`. Keep pcbnew outside the workbench venv. Optional flags are `--with-analysis` for local PCB analysis and `--with-pymupdf` for the AGPL renderer. Setup needs network access for pinned public inputs.
+Use `--kicad-bin DIR` and `--kicad-python FILE` for custom paths, or set `KAI_KICAD_BIN` and `KAI_KICAD_PYTHON`. Keep pcbnew outside the workbench venv. Optional flags are `--with-analysis` for local PCB analysis and `--with-pymupdf` for the AGPL fallback for PNG rendering and PDF text extraction. Setup needs network access for pinned public inputs.
 
 **Moving or upgrading.** Stop active commands and back up the entire private directory. Copy the contents of the new ZIP’s top-level folder into the existing root, including `.kai-portable`. Keep extra files, especially `runs/`, `archive/`, `.kai-state/` and private profiles. Rerun setup at the destination with the desired options. Keep Windows and Linux environments in separate directories, including under WSL. Setup rebuilds a moved virtual environment. No old runs are imported, moved or deleted. Keep old installations for their existing runs. Recheck paths, skill links and evidence after a move. Do not share an installed directory or logs.
 
@@ -76,7 +76,11 @@ Combine switches as needed. Run `kai doctor` after installation. A detected depe
 | `-WithAnalysis` | Local PCB diagnostics and single-net experiments using `kicad-tools==0.27.0` |
 | `-WithFreerouting` | Experimental Freerouting 2.5.0 and portable Temurin JRE 25, both verified by SHA-256. Freerouting is optional and is the default engine for `kai route` when installed. |
 | `-WithNative` | Native grid routing and geodesic kernels built with Visual Studio Build Tools for C++ x64. Use `-RequireNative` to fail setup if the build fails. |
-| `-WithPyMuPDF` | Optional AGPL-3.0 PNG fallback. SVG export works without a rasterizer. |
+| `-WithPyMuPDF` | Optional AGPL-3.0 fallback for PNG rendering and PDF text extraction. SVG export works without a rasterizer. |
+
+## Reading datasheet PDFs
+
+`kai pdftotext` uses pypdf. If pypdf reports a missing dependency, the optional PyMuPDF reader can extract plain text and count pages for PDFs that open without a password and permit copying. It skips the pypdf cache and does not support `-layout`. Use `kai doctor --quick` to check `capabilities.pdf_text_fallback.installed_version`. Test the file with `kai pdftotext -f 1 -l 1 part.pdf -` to confirm extraction.
 
 ## Review a design
 

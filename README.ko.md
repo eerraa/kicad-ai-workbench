@@ -35,7 +35,7 @@ sh setup.sh
 ./bin/kai doctor
 ```
 
-다른 경로는 `--kicad-bin DIR`, `--kicad-python FILE` 또는 `KAI_KICAD_BIN`, `KAI_KICAD_PYTHON`으로 지정합니다. pcbnew는 워크벤치 가상 환경과 분리합니다. 로컬 PCB 분석은 `--with-analysis`, AGPL 렌더러는 `--with-pymupdf`를 선택합니다. 설치 중 버전이 고정된 공개 의존성을 내려받으려면 네트워크가 필요합니다.
+다른 경로는 `--kicad-bin DIR`, `--kicad-python FILE` 또는 `KAI_KICAD_BIN`, `KAI_KICAD_PYTHON`으로 지정합니다. pcbnew는 워크벤치 가상 환경과 분리합니다. 로컬 PCB 분석은 `--with-analysis`, PNG 출력과 PDF 텍스트 추출에 쓰는 예비 모듈(AGPL)은 `--with-pymupdf`를 선택합니다. 설치 중 버전이 고정된 공개 의존성을 내려받으려면 네트워크가 필요합니다.
 
 **이동과 업그레이드** 전에는 실행 중인 명령을 종료하고 전용 폴더 전체를 백업합니다. 새 ZIP의 최상위 폴더 안에 있는 파일과 폴더를 `.kai-portable`까지 포함해 기존 설치 루트에 복사합니다. `runs/`, `archive/`, `.kai-state/`, 비공개 프로필 등 기존 파일은 보존합니다. 대상 폴더에서 필요한 옵션으로 설치 스크립트를 다시 실행합니다. WSL을 포함해 Windows와 Linux 환경은 별도 폴더에 둡니다. 이동한 가상 환경은 다시 만듭니다. 기존 run은 자동으로 가져오거나 이동·삭제하지 않습니다. 이전 run이 있는 설치 폴더를 보존합니다. 이동 후에는 경로, 스킬 연결과 근거를 다시 확인합니다. 사용 중인 폴더와 로그는 공유하지 않습니다.
 
@@ -76,7 +76,11 @@ PATH만 관리하려면 [Windows 실행기 안내](bin/README.ko.md)를 따릅�
 | `-WithAnalysis` | `kicad-tools==0.27.0` 기반 로컬 PCB 진단과 단일 넷 배선 실험 |
 | `-WithFreerouting` | 실험용 Freerouting 2.5.0과 휴대용 Temurin JRE 25의 SHA-256을 검증합니다. Freerouting은 선택 설치 항목이며, 설치하면 `kai route`의 기본 배선 엔진이 됩니다. |
 | `-WithNative` | Visual Studio Build Tools의 C++ x64 도구로 빌드하는 격자 배선 및 지오데식 계산 커널. 빌드 실패 시 설치를 중단하려면 `-RequireNative`를 사용합니다. |
-| `-WithPyMuPDF` | PNG 출력용 예비 렌더러(AGPL-3.0). SVG 내보내기에는 별도 렌더러가 필요 없습니다. |
+| `-WithPyMuPDF` | PNG 출력과 PDF 텍스트 추출에 쓰는 예비 모듈(AGPL-3.0). SVG 내보내기에는 별도 렌더러가 필요 없습니다. |
+
+## 데이터시트 PDF 읽기
+
+`kai pdftotext`는 pypdf를 사용합니다. pypdf가 의존 모듈 누락을 보고하면 선택 설치한 PyMuPDF로 일반 텍스트를 추출하고 쪽수를 셀 수 있습니다. 암호 없이 열리고 복사가 허용된 PDF에서만 동작하며, pypdf 캐시를 사용하지 않고 `-layout`을 지원하지 않습니다. `kai doctor --quick`의 `capabilities.pdf_text_fallback.installed_version`에서 설치 버전을 확인하세요. 실제 추출 여부는 `kai pdftotext -f 1 -l 1 part.pdf -`로 첫 쪽을 읽어 확인합니다.
 
 ## 설계 검토하기
 

@@ -10,6 +10,7 @@ system poppler installation, `kai` materializes private wrappers inside
 
 Cache entries are keyed by (PDF SHA-256, EXTRACTOR_VERSION, pypdf.__version__)
 so extractor or dependency updates never serve stale extracted text.
+The optional PyMuPDF reader never populates the pypdf cache.
 """
 from __future__ import annotations
 
@@ -21,7 +22,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-EXTRACTOR_VERSION = "kai-pdfshim/2"
+EXTRACTOR_VERSION = "kai-pdfshim/3"
 
 
 def _default_cache_root() -> Path:
@@ -85,16 +86,54 @@ class _PageCache:
         return n
 
     def text(self, n: int) -> str:
+        from pypdf.errors import DependencyError
+
         f = self.dir / f"{n}{'-layout' if self.layout else ''}.txt"
         if f.exists():
-            return f.read_text(encoding="utf-8")
+            return f.read_bytes().decode("utf-8")
         page = self._load().pages[n - 1]
         try:
             t = page.extract_text(extraction_mode="layout") if self.layout else page.extract_text()
+        except DependencyError:
+            raise
         except Exception:
             t = ""
         _publish(f, t or "")
         return t or ""
+
+
+def _read_pdf(path: str, *, first: int | None = None, last: int | None = None,
+              layout: bool = False) -> tuple[int, str]:
+    """Return the page count and, only when first is set, the requested text."""
+    from pypdf.errors import DependencyError
+
+    def read(count, page_text):
+        if first is None:
+            return count, ""
+        end = count if last is None else min(count, last)
+        return count, "".join(page_text(n) + "\f" for n in range(first, end + 1))
+
+    try:
+        cache = _PageCache(path, layout)
+        return read(cache.page_count(), cache.text)
+    except DependencyError as exc:
+        if layout:
+            raise RuntimeError(f"{exc}. The optional PyMuPDF reader does not support -layout.") from exc
+        try:
+            import pymupdf
+        except ImportError as missing:
+            raise RuntimeError(
+                f"{exc}. For PDFs that allow copying without a password, the optional PyMuPDF reader "
+                "(AGPL-3.0) is available via setup.ps1 -WithPyMuPDF or setup.sh --with-pymupdf."
+            ) from missing
+
+    # Restart the entire selection with one reader, checking permissions on every open.
+    with pymupdf.open(path, filetype="pdf") as doc:
+        if not doc.is_pdf or doc.needs_pass or doc.is_encrypted:
+            raise ValueError("PyMuPDF requires a PDF that opens without a password.")
+        if not (doc.permissions & pymupdf.PDF_PERM_COPY):
+            raise PermissionError("This PDF does not allow copying text.")
+        return read(doc.page_count, lambda n: doc.get_page_text(n - 1))
 
 
 def _new_temp(path: Path) -> Path:
@@ -225,14 +264,11 @@ def pdftotext_main(argv: list[str] | None = None) -> int:
     src = positional[0]
     dest = positional[1] if len(positional) > 1 else src.rsplit(".", 1)[0] + ".txt"
     try:
-        cache = _PageCache(src, layout)
-        total = cache.page_count()
+        _, text = _read_pdf(src, first=first, last=last, layout=layout)
     except Exception as exc:
         print(f"pdftotext shim: {exc}", file=sys.stderr)
         return 1
-    last = total if last is None else min(last, total)
-    chunks = [cache.text(n) + "\f" for n in range(max(first, 1), last + 1)]
-    _write("".join(chunks), dest)
+    _write(text, dest)
     return 0
 
 
@@ -246,7 +282,7 @@ def pdfinfo_main(argv: list[str] | None = None) -> int:
         print("usage: pdfinfo file", file=sys.stderr)
         return 99
     try:
-        pages = _PageCache(args[-1], False).page_count()
+        pages, _ = _read_pdf(args[-1])
     except Exception as exc:
         print(f"pdfinfo shim: {exc}", file=sys.stderr)
         return 1

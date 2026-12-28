@@ -710,7 +710,8 @@ def _capabilities() -> dict:
     from .pcb_aux_worker import VERSION
     out = {}
     for key, package, extra in (("analysis", "kicad-tools", "analysis"), ("png", "cairosvg", "render-cairo"),
-                                ("png_fallback", "pymupdf", "render-pymupdf")):
+                                ("png_fallback", "pymupdf", "render-pymupdf"),
+                                ("pdf_text_fallback", "pymupdf", "render-pymupdf")):
         try:
             version = importlib.metadata.version(package)
         except importlib.metadata.PackageNotFoundError:

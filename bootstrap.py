@@ -162,7 +162,7 @@ def main():
     parser.add_argument("--kicad-bin", type=Path, default=os.getenv("KAI_KICAD_BIN"))
     parser.add_argument("--kicad-python", type=Path, default=os.getenv("KAI_KICAD_PYTHON"))
     parser.add_argument("--with-analysis", action="store_true")
-    parser.add_argument("--with-pymupdf", action="store_true", help="install the optional AGPL renderer")
+    parser.add_argument("--with-pymupdf", action="store_true", help="install the optional AGPL PNG renderer and PDF reader")
     args = parser.parse_args()
     if not (WINDOWS or sys.platform == "linux"):
         parser.error("Setup supports Linux and Windows")

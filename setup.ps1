@@ -20,7 +20,7 @@
     -WithNative           Compile & register MSVC x64 native PCB kernels (warns if MSVC absent)
     -RequireNative        Fail instead of warning when -WithNative cannot find MSVC x64
     -WithAnalysis         Install the pinned local PCB analysis engine
-    -WithPyMuPDF          Explicitly install optional AGPL-3.0 `pymupdf` PNG fallback
+    -WithPyMuPDF          Install the optional AGPL-3.0 `pymupdf` PNG renderer and PDF text reader
 
   Optional host integrations (delegated to ownership-checked `kai integrate install`):
     -GlobalSkill          Junction kicad-verify-route into ~/.agents/skills and ~/.claude/skills

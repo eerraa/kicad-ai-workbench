@@ -34,7 +34,7 @@ with `--dry-run` and supply the reviewed hash with `--plan SHA256`. Linux refuse
     kai disposition <run> ID --as retained|explained|to-measure --reason TEXT --author NAME   # no verdict changes
     kai disposition <run> --batch FILE [--record SHA256]   # preview decisions for many findings, then record them all
     kai final <run> | kai report <run> | kai status <run> | kai doctor [--quick]
-    kai pdftotext [-f FIRST] [-l LAST] [-layout] FILE [-|OUT]   # cached PDF text extraction for datasheet quotes
+    kai pdftotext [-f FIRST] [-l LAST] [-layout] FILE [-|OUT]   # extract PDF text for datasheet quotes
     kai list [--stale-days 14]                         # runs, size, activity, gate, verdict (never deletes)
     kai close <run> --status done|blocked|abandoned [--reason TEXT] [--keep PATH ...]   # archive, verify, delete
 
@@ -666,10 +666,10 @@ def build_parser() -> argparse.ArgumentParser:
                    help="fast read-only check reporting version, install/tool paths, and skill-CLI hash alignment")
     s.set_defaults(fn=cmd_doctor)
 
-    s = sub.add_parser("pdftotext", help="extract PDF page text via kai's cached pypdf shim")
+    s = sub.add_parser("pdftotext", help="extract PDF page text using pypdf with an optional PyMuPDF fallback")
     s.add_argument("-f", dest="first", type=int, default=None, metavar="FIRST", help="first 1-based page")
     s.add_argument("-l", dest="last", type=int, default=None, metavar="LAST", help="last 1-based page")
-    s.add_argument("-layout", action="store_true", help="preserve physical page layout")
+    s.add_argument("-layout", action="store_true", help="preserve physical page layout (pypdf only)")
     s.add_argument("-q", dest="quiet", action="store_true", help="accepted for poppler compatibility")
     s.add_argument("-nopgbrk", action="store_true", help="accepted for poppler compatibility")
     s.add_argument("-raw", action="store_true", help="accepted for poppler compatibility")
